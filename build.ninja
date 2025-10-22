@@ -244,6 +244,30 @@ rule test_ti84_sympy_api
   command = timeout 10s $cabal run $ghc_calc ghc-calc & sleep 3 && curl -X POST -H "Content-Type: application/json" -d '{"expression":"expand((x+1)**2)","outputFormat":"latex"}' http://localhost:8080/api/sympy/eval && pkill ghc-calc || true
   description = Test TI-84 SymPy API functionality
 
+rule test_repl_functionality
+  command = echo "🧮 Running comprehensive REPL functionality tests..." && $cabal test $ghc_cores --test-show-details=always --test-options="--match 'REPL Functionality'"
+  description = Run comprehensive REPL functionality tests (arithmetic, algebra, calculus, equations)
+
+rule test_repl_basic
+  command = echo "🧮 Running basic REPL arithmetic tests..." && $cabal test $ghc_cores --test-show-details=always --test-options="--match 'Basic Arithmetic'"  
+  description = Run basic arithmetic REPL tests only
+
+rule test_repl_algebra
+  command = echo "🔣 Running symbolic algebra REPL tests..." && $cabal test $ghc_cores --test-show-details=always --test-options="--match 'Symbolic Algebra'"
+  description = Run symbolic algebra REPL tests only
+
+rule test_repl_calculus
+  command = echo "📐 Running calculus REPL tests..." && $cabal test $ghc_cores --test-show-details=always --test-options="--match 'Calculus Operations'"
+  description = Run calculus REPL tests only
+
+rule test_repl_equations
+  command = echo "⚖️ Running equation solving REPL tests..." && $cabal test $ghc_cores --test-show-details=always --test-options="--match 'Equation Solving'"
+  description = Run equation solving REPL tests only
+
+rule test_repl_performance
+  command = echo "⚡ Running REPL performance tests..." && $cabal test $ghc_cores --test-show-details=always --test-options="--match 'REPL Performance'"
+  description = Run REPL performance and load tests
+
 # ============================================================================
 # 💻 CLIENT-SIDE CONFIGURATION TARGETS
 # ============================================================================
@@ -320,9 +344,17 @@ build client_debug: run_with_client_debug
 build client_trace: run_with_client_trace  
 build javascript_mode: run_with_javascript_mode
 
-# Testing & Development
+# Testing & Development  
 build test_sympy: test_ti84_sympy_api
 build test_client_config: test_client_integration
+
+# REPL Functionality Tests
+build test_repl: test_repl_functionality
+build test_repl_basic: test_repl_basic
+build test_repl_algebra: test_repl_algebra  
+build test_repl_calculus: test_repl_calculus
+build test_repl_equations: test_repl_equations
+build test_repl_performance: test_repl_performance
 
 # Documentation Targets (always execute)
 build docs: show_architecture_docs
@@ -330,6 +362,58 @@ build docs-index: show_docs_index
 build architecture: show_architecture_summary
 build design: show_design_summary  
 build implementation: show_implementation_summary
+
+# ============================================================================
+# 🔧 GIT REPOSITORY MANAGEMENT RULES
+# ============================================================================
+
+# Git status check rule
+rule git_status
+  command = git status --porcelain && echo "" && echo "📊 Repository Status:" && git status --short && echo "" && echo "🌿 Current Branch:" && git branch --show-current && echo "" && echo "📈 Recent Commits:" && git log --oneline -5
+  description = Check git repository status and recent history
+
+# Git add all changes rule  
+rule git_add_all
+  command = echo "📝 Adding all changes to git staging..." && git add . && echo "✅ All changes staged successfully" && git status --short
+  description = Add all project changes to git staging area
+
+# Git commit with conventional format rule
+rule git_commit
+  command = echo "💾 Committing changes..." && if [ -z "$$MSG" ]; then echo "❌ Error: Please set MSG environment variable with commit message"; echo "   Example: MSG='feat: add new feature' ninja git_commit"; exit 1; fi && git commit -m "$$MSG" && echo "✅ Changes committed successfully" && git log --oneline -1
+  description = Commit staged changes with conventional commit format (requires MSG env var)
+
+# Git commit with automatic message based on changes
+rule git_commit_auto
+  command = echo "🤖 Generating automatic commit message..." && CHANGES=$$(git diff --cached --name-only | wc -l) && if [ $$CHANGES -eq 0 ]; then echo "❌ No staged changes to commit. Run 'ninja git_add' first."; exit 1; fi && AUTO_MSG="chore: update $$CHANGES files via ninja build system" && git commit -m "$$AUTO_MSG" && echo "✅ Auto-committed: $$AUTO_MSG" && git log --oneline -1
+  description = Commit staged changes with automatic conventional commit message
+
+# Git push to remote repository rule
+rule git_push
+  command = echo "🚀 Pushing changes to remote repository..." && BRANCH=$$(git branch --show-current) && git push origin $$BRANCH && echo "✅ Successfully pushed $$BRANCH to origin"
+  description = Push current branch to origin remote
+
+# Complete git workflow: add, commit, push
+rule git_update_complete
+  command = echo "🔄 Complete Git Update Workflow" && echo "================================" && echo "" && echo "1️⃣  Adding all changes..." && git add . && echo "" && echo "2️⃣  Checking staged changes..." && CHANGES=$$(git diff --cached --name-only | wc -l) && if [ $$CHANGES -eq 0 ]; then echo "ℹ️  No changes to commit."; git status; exit 0; fi && echo "   📁 $$CHANGES files staged" && git diff --cached --name-only | sed 's/^/      /' && echo "" && echo "3️⃣  Committing changes..." && if [ -n "$$MSG" ]; then COMMIT_MSG="$$MSG"; else COMMIT_MSG="chore: update $$CHANGES files via ninja build system ($$(date '+%Y-%m-%d %H:%M'))"; fi && git commit -m "$$COMMIT_MSG" && echo "   💾 Committed: $$COMMIT_MSG" && echo "" && echo "4️⃣  Pushing to remote..." && BRANCH=$$(git branch --show-current) && git push origin $$BRANCH && echo "   🚀 Pushed $$BRANCH to origin" && echo "" && echo "✅ Git update complete! Repository synchronized."
+  description = Complete git workflow: add all changes, commit, and push to remote
+
+# Git repository initialization (for new repos)
+rule git_init_repo
+  command = echo "🎬 Initializing Git Repository..." && if [ -d .git ]; then echo "ℹ️  Repository already initialized."; else git init && echo "✅ Repository initialized"; fi && echo "" && echo "📋 Setting up .gitignore..." && if [ ! -f .gitignore ]; then echo "dist-newstyle/" > .gitignore && echo ".cabal-sandbox/" >> .gitignore && echo "cabal.sandbox.config" >> .gitignore && echo "*.hi" >> .gitignore && echo "*.o" >> .gitignore && echo ".stack-work/" >> .gitignore && echo "*.prof" >> .gitignore && echo "*.aux" >> .gitignore && echo "*.hp" >> .gitignore && echo "*.eventlog" >> .gitignore && echo ".HTF/" >> .gitignore && echo ".ghc.environment.*" >> .gitignore && echo "server.log" >> .gitignore && echo "*.pyc" >> .gitignore && echo "__pycache__/" >> .gitignore && echo ".vscode/" >> .gitignore && echo "*.swp" >> .gitignore && echo "*.swo" >> .gitignore && echo "*~" >> .gitignore && echo "✅ Created .gitignore"; else echo "ℹ️  .gitignore already exists"; fi && echo "" && echo "🌿 Creating initial commit..." && git add . && git commit -m "feat: initial GhcCalc project setup" && echo "✅ Initial commit created"
+  description = Initialize git repository with proper .gitignore and initial commit
+
+# ============================================================================
+# 🔧 GIT REPOSITORY MANAGEMENT TARGETS
+# ============================================================================
+
+# Git Repository Management Targets
+build git_status: git_status
+build git_add: git_add_all
+build git_commit: git_commit
+build git_commit_auto: git_commit_auto  
+build git_push: git_push
+build git_update: git_update_complete
+build git_init: git_init_repo
 
 # Quick development cycle
 build dev: phony fast server_bg
@@ -358,7 +442,7 @@ build test_env: test_env_overrides
 # ============================================================================
 
 rule show_usage_guide
-  command = echo ""; echo "🧮 GhcCalc Ninja Build System - Usage Guide"; echo "============================================"; echo ""; echo "This build system serves as the central control panel for GhcCalc configuration."; echo ""; echo "📋 Configuration Hierarchy:"; echo "   1. Ninja defaults (fallback values in build.ninja)"; echo "   2. Environment variables (GHCCALC_* overrides)"; echo "   3. Target overrides (specific mode settings)"; echo ""; echo "🚀 Primary Launch Modes:"; echo "   ninja calculator    - Launch with default/environment configuration"; echo "   ninja standalone    - Force browser auto-launch (overrides env)"; echo "   ninja headless      - Force headless mode (no browser, debug on)"; echo "   ninja debug         - Force debug mode (debug logging enabled)"; echo "   ninja cli           - Launch in CLI mode (no browser)"; echo ""; echo "🌐 Port-Specific Modes:"; echo "   ninja port8080      - Run on port 8080 (default)"; echo "   ninja port8081      - Run on port 8081"; echo ""; echo "🔧 Server Control:"; echo "   ninja server        - Server with browser (respects env)"; echo "   ninja server_headless - Server headless mode"; echo "   ninja server_debug  - Server with debug logging"; echo ""; echo "🏗️  Build & Test:"; echo "   ninja build         - Build all executables"; echo "   ninja test_sympy    - Test SymPy API functionality"; echo "   ninja test_env      - Test environment variable system"; echo "   ninja clean         - Clean build artifacts"; echo ""; echo "📚 Documentation:"; echo "   ninja docs          - Show documentation overview"; echo "   ninja architecture  - Show architecture summary"; echo "   ninja design        - Show design summary"; echo "   ninja implementation - Show implementation summary"; echo ""; echo "�️  Mode Flags Explained:"; echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"; echo ""; echo "🌍 GHCCALC_AUTO_LAUNCH_BROWSER (true/false):"; echo "   • true  = Automatically opens calculator in browser window"; echo "   • false = Server runs headless, access via http://localhost:PORT"; echo "   • Used for: Development (true), API testing (false), CI/CD (false)"; echo ""; echo "🐛 GHCCALC_DEBUG_MODE (true/false):"; echo "   • true  = Enables detailed logging, request traces, error details"; echo "   • false = Minimal logging, production-ready output"; echo "   • Used for: Troubleshooting (true), development (true), production (false)"; echo ""; echo "💻 GHCCALC_CLI_MODE (true/false):"; echo "   • true  = Launches interactive command-line calculator"; echo "   • false = Launches web-based calculator interface"; echo "   • Used for: Terminal users (true), GUI users (false), scripts (true)"; echo ""; echo "🌐 GHCCALC_PORT (number):"; echo "   • Default: 8080"; echo "   • Purpose: Web server listening port"; echo "   • Used for: Avoiding conflicts (8081+), specific deployment (80/443)"; echo ""; echo "🧮 GHCCALC_ENABLE_SYMBOLIC (true/false):"; echo "   • true  = Full SymPy computer algebra system enabled"; echo "   • false = Basic arithmetic only, faster startup"; echo "   • Used for: Math work (true), simple calculations (false)"; echo ""; echo "📐 GHCCALC_CALCULATOR_WIDTH/HEIGHT (pixels):"; echo "   • Defaults: 420x520 (optimized for TI-84 layout)"; echo "   • Purpose: Browser window dimensions"; echo "   • Used for: Different screen sizes, accessibility"; echo ""; echo "💡 Flag Interaction Examples:"; echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"; echo "   AUTO_LAUNCH=true + CLI=false  = Opens calculator in browser"; echo "   AUTO_LAUNCH=false + CLI=false = Headless web server (API only)"; echo "   CLI=true                      = Terminal calculator (ignores browser flags)"; echo "   DEBUG=true + PORT=8081        = Debug server on alternative port"; echo ""; echo "�🌍 Environment Variables (with defaults):"; echo "   GHCCALC_PORT=$default_port"; echo "   GHCCALC_AUTO_LAUNCH_BROWSER=$default_auto_launch_browser"; echo "   GHCCALC_DEBUG_MODE=$default_debug_mode"; echo "   GHCCALC_CLI_MODE=$default_cli_mode"; echo "   GHCCALC_ENABLE_SYMBOLIC=$default_enable_symbolic"; echo "   GHCCALC_CALCULATOR_WIDTH=$default_calculator_width"; echo "   GHCCALC_CALCULATOR_HEIGHT=$default_calculator_height"; echo ""; echo "� Client-Side Environment Variables (with defaults):"; echo "   GHCCALC_CLIENT_DEBUG_MODE=$default_client_debug_mode"; echo "   GHCCALC_CLIENT_LOG_LEVEL=$default_client_log_level"; echo "   GHCCALC_CLIENT_DEFAULT_EXECUTION_MODE=$default_client_default_execution_mode"; echo "   GHCCALC_CLIENT_ENABLE_CONSOLE_OUTPUT=$default_client_enable_console_output"; echo "   GHCCALC_CLIENT_ENABLE_UI_DEBUG_PANEL=$default_client_enable_ui_debug_panel"; echo ""; echo "�💡 Environment Variable Override Examples:"; echo "   GHCCALC_PORT=9000 ninja calculator"; echo "   GHCCALC_DEBUG_MODE=true ninja standalone"; echo "   GHCCALC_AUTO_LAUNCH_BROWSER=false ninja calculator"; echo "   GHCCALC_CLI_MODE=true ninja calculator"; echo ""; echo "� Execution Tracing Control:"; echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"; echo "   ninja debug         # Force debug tracing ON (overrides env)"; echo "   ninja headless      # Debug tracing ON + browser OFF"; echo "   ninja calculator    # Uses env var or default (OFF)"; echo ""; echo "   GHCCALC_DEBUG_MODE=true ninja calculator   # Enable tracing via env"; echo "   GHCCALC_DEBUG_MODE=false ninja debug       # Disable tracing override"; echo ""; echo "   Debug Output: Console stdout/stderr, server.log for some targets"; echo "   Trace Content: Request logs, error details, execution flow"; echo ""; echo "�📋 Quick Development Workflows:"; echo "   ninja build && ninja debug           # Build and run with debug"; echo "   GHCCALC_PORT=8081 ninja headless     # API server on alt port"; echo "   ninja cli                            # Quick CLI testing"; echo "   ninja test_env                       # Test configuration system"; echo ""; echo "🎯 Current Environment Status:"; echo "   Port: $${GHCCALC_PORT:-$default_port}"; echo "   Browser: $${GHCCALC_AUTO_LAUNCH_BROWSER:-$default_auto_launch_browser}"; echo "   Debug: $${GHCCALC_DEBUG_MODE:-$default_debug_mode}"; echo "   CLI Mode: $${GHCCALC_CLI_MODE:-$default_cli_mode}"; echo ""
+  command = echo ""; echo "🧮 GhcCalc Ninja Build System - Usage Guide"; echo "============================================"; echo ""; echo "This build system serves as the central control panel for GhcCalc configuration."; echo ""; echo "📋 Configuration Hierarchy:"; echo "   1. Ninja defaults (fallback values in build.ninja)"; echo "   2. Environment variables (GHCCALC_* overrides)"; echo "   3. Target overrides (specific mode settings)"; echo ""; echo "🚀 Primary Launch Modes:"; echo "   ninja calculator    - Launch with default/environment configuration"; echo "   ninja standalone    - Force browser auto-launch (overrides env)"; echo "   ninja headless      - Force headless mode (no browser, debug on)"; echo "   ninja debug         - Force debug mode (debug logging enabled)"; echo "   ninja cli           - Launch in CLI mode (no browser)"; echo ""; echo "🌐 Port-Specific Modes:"; echo "   ninja port8080      - Run on port 8080 (default)"; echo "   ninja port8081      - Run on port 8081"; echo ""; echo "🔧 Server Control:"; echo "   ninja server        - Server with browser (respects env)"; echo "   ninja server_headless - Server headless mode"; echo "   ninja server_debug  - Server with debug logging"; echo ""; echo "🏗️  Build & Test:"; echo "   ninja build         - Build all executables"; echo "   ninja test          - Run all tests (includes REPL functionality)"; echo "   ninja test_sympy    - Test SymPy API functionality"; echo "   ninja test_repl     - Run comprehensive REPL functionality tests"; echo "   ninja test_repl_basic     - Test basic arithmetic operations"; echo "   ninja test_repl_algebra   - Test symbolic algebra operations"; echo "   ninja test_repl_calculus  - Test calculus operations"; echo "   ninja test_repl_equations - Test equation solving"; echo "   ninja test_repl_performance - Test REPL performance"; echo "   ninja test_env      - Test environment variable system"; echo "   ninja clean         - Clean build artifacts"; echo ""; echo "📚 Documentation:"; echo "   ninja docs          - Show documentation overview"; echo "   ninja architecture  - Show architecture summary"; echo "   ninja design        - Show design summary"; echo "   ninja implementation - Show implementation summary"; echo ""; echo "🔧 Git Repository Management:"; echo "   ninja git_status    - Check repository status and recent commits"; echo "   ninja git_add       - Add all changes to staging area"; echo "   ninja git_commit    - Commit staged changes (requires MSG env var)"; echo "   ninja git_commit_auto - Commit with automatic message"; echo "   ninja git_push      - Push current branch to remote"; echo "   ninja git_update    - Complete workflow: add, commit, push"; echo "   ninja git_init      - Initialize new git repository"; echo ""; echo "�️  Mode Flags Explained:"; echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"; echo ""; echo "🌍 GHCCALC_AUTO_LAUNCH_BROWSER (true/false):"; echo "   • true  = Automatically opens calculator in browser window"; echo "   • false = Server runs headless, access via http://localhost:PORT"; echo "   • Used for: Development (true), API testing (false), CI/CD (false)"; echo ""; echo "🐛 GHCCALC_DEBUG_MODE (true/false):"; echo "   • true  = Enables detailed logging, request traces, error details"; echo "   • false = Minimal logging, production-ready output"; echo "   • Used for: Troubleshooting (true), development (true), production (false)"; echo ""; echo "💻 GHCCALC_CLI_MODE (true/false):"; echo "   • true  = Launches interactive command-line calculator"; echo "   • false = Launches web-based calculator interface"; echo "   • Used for: Terminal users (true), GUI users (false), scripts (true)"; echo ""; echo "🌐 GHCCALC_PORT (number):"; echo "   • Default: 8080"; echo "   • Purpose: Web server listening port"; echo "   • Used for: Avoiding conflicts (8081+), specific deployment (80/443)"; echo ""; echo "🧮 GHCCALC_ENABLE_SYMBOLIC (true/false):"; echo "   • true  = Full SymPy computer algebra system enabled"; echo "   • false = Basic arithmetic only, faster startup"; echo "   • Used for: Math work (true), simple calculations (false)"; echo ""; echo "📐 GHCCALC_CALCULATOR_WIDTH/HEIGHT (pixels):"; echo "   • Defaults: 420x520 (optimized for TI-84 layout)"; echo "   • Purpose: Browser window dimensions"; echo "   • Used for: Different screen sizes, accessibility"; echo ""; echo "💡 Flag Interaction Examples:"; echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"; echo "   AUTO_LAUNCH=true + CLI=false  = Opens calculator in browser"; echo "   AUTO_LAUNCH=false + CLI=false = Headless web server (API only)"; echo "   CLI=true                      = Terminal calculator (ignores browser flags)"; echo "   DEBUG=true + PORT=8081        = Debug server on alternative port"; echo ""; echo "�🌍 Environment Variables (with defaults):"; echo "   GHCCALC_PORT=$default_port"; echo "   GHCCALC_AUTO_LAUNCH_BROWSER=$default_auto_launch_browser"; echo "   GHCCALC_DEBUG_MODE=$default_debug_mode"; echo "   GHCCALC_CLI_MODE=$default_cli_mode"; echo "   GHCCALC_ENABLE_SYMBOLIC=$default_enable_symbolic"; echo "   GHCCALC_CALCULATOR_WIDTH=$default_calculator_width"; echo "   GHCCALC_CALCULATOR_HEIGHT=$default_calculator_height"; echo ""; echo "� Client-Side Environment Variables (with defaults):"; echo "   GHCCALC_CLIENT_DEBUG_MODE=$default_client_debug_mode"; echo "   GHCCALC_CLIENT_LOG_LEVEL=$default_client_log_level"; echo "   GHCCALC_CLIENT_DEFAULT_EXECUTION_MODE=$default_client_default_execution_mode"; echo "   GHCCALC_CLIENT_ENABLE_CONSOLE_OUTPUT=$default_client_enable_console_output"; echo "   GHCCALC_CLIENT_ENABLE_UI_DEBUG_PANEL=$default_client_enable_ui_debug_panel"; echo ""; echo "�💡 Environment Variable Override Examples:"; echo "   GHCCALC_PORT=9000 ninja calculator"; echo "   GHCCALC_DEBUG_MODE=true ninja standalone"; echo "   GHCCALC_AUTO_LAUNCH_BROWSER=false ninja calculator"; echo "   GHCCALC_CLI_MODE=true ninja calculator"; echo ""; echo "� Execution Tracing Control:"; echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"; echo "   ninja debug         # Force debug tracing ON (overrides env)"; echo "   ninja headless      # Debug tracing ON + browser OFF"; echo "   ninja calculator    # Uses env var or default (OFF)"; echo ""; echo "   GHCCALC_DEBUG_MODE=true ninja calculator   # Enable tracing via env"; echo "   GHCCALC_DEBUG_MODE=false ninja debug       # Disable tracing override"; echo ""; echo "   Debug Output: Console stdout/stderr, server.log for some targets"; echo "   Trace Content: Request logs, error details, execution flow"; echo ""; echo "�📋 Quick Development Workflows:"; echo "   ninja build && ninja debug           # Build and run with debug"; echo "   GHCCALC_PORT=8081 ninja headless     # API server on alt port"; echo "   ninja cli                            # Quick CLI testing"; echo "   ninja test_env                       # Test configuration system"; echo ""; echo "🎯 Current Environment Status:"; echo "   Port: $${GHCCALC_PORT:-$default_port}"; echo "   Browser: $${GHCCALC_AUTO_LAUNCH_BROWSER:-$default_auto_launch_browser}"; echo "   Debug: $${GHCCALC_DEBUG_MODE:-$default_debug_mode}"; echo "   CLI Mode: $${GHCCALC_CLI_MODE:-$default_cli_mode}"; echo ""
   description = Display comprehensive usage guide for GhcCalc Ninja build system
 
 build usage: show_usage_guide
@@ -387,7 +471,17 @@ build help: show_usage_guide
 # 🏗️  Build & Test:
 #   ninja build         - Build all executables
 #   ninja test_sympy    - Test SymPy API functionality
+#   ninja test_repl     - Run comprehensive REPL functionality tests
 #   ninja clean         - Clean build artifacts
+#
+# 🔧 Git Repository Management:
+#   ninja git_status    - Check repository status and recent commits
+#   ninja git_add       - Add all changes to staging area
+#   ninja git_commit    - Commit staged changes (requires MSG env var)
+#   ninja git_commit_auto - Commit with automatic message
+#   ninja git_push      - Push current branch to remote
+#   ninja git_update    - Complete workflow: add, commit, push
+#   ninja git_init      - Initialize new git repository
 #
 # 🌍 Environment Variable Override Examples:
 #   GHCCALC_PORT=9000 ninja calculator

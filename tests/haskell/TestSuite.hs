@@ -18,6 +18,7 @@ import qualified Test.GhcCalc.GUI.IntegrationSpec as IntegrationSpec
 import qualified Test.GhcCalc.Integration.WebInterfaceSpec as WebInterfaceSpec
 import qualified Test.GhcCalc.Integration.EndToEndSpec as EndToEndSpec
 import qualified Test.GhcCalc.Integration.ComprehensiveSeleniumSpec as ComprehensiveSeleniumSpec
+import qualified Test.GhcCalc.Integration.REPLFunctionalitySpec as REPLFunctionalitySpec
 -- import qualified Test.GhcCalc.Integration.ServerLifecycleSpec as ServerLifecycleSpec  -- Disabled: needs network deps
 import qualified Test.GhcCalc.Integration.ComprehensiveAPISpec as ComprehensiveAPISpec
 -- import qualified Test.GhcCalc.Integration.RealServerSpec as RealServerSpec  -- Disabled: needs network deps
@@ -40,3 +41,6 @@ main = hspec $ do
   describe "GhcCalc.Integration.WebInterface" WebInterfaceSpec.spec
   describe "GhcCalc.Integration.EndToEnd" EndToEndSpec.spec
   describe "GhcCalc.Integration.ComprehensiveSelenium" ComprehensiveSeleniumSpec.spec
+  
+  -- REPL Functionality Tests (comprehensive mathematical operations)
+  describe "🧮 GhcCalc.Integration.REPLFunctionality" REPLFunctionalitySpec.spec
