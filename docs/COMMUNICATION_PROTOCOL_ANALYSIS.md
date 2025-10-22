@@ -321,14 +321,20 @@ Host: localhost:8080
 4. Session persistence across server restarts
 
 ### Long-term Optimizations
-1. HTTP/2 protocol upgrade
+1. **WebSocket Protocol Upgrade** (see [WEBSOCKET_PERFORMANCE_ANALYSIS.md](WEBSOCKET_PERFORMANCE_ANALYSIS.md))
 2. Binary protocol for large mathematical objects
 3. Distributed session storage
 4. Microservice architecture for scaling
+
+## 🔗 Related Analysis
+
+For detailed WebSocket vs HTTP performance comparison and implementation recommendations, see:
+**[WebSocket Performance Analysis](WEBSOCKET_PERFORMANCE_ANALYSIS.md)** - Comprehensive analysis showing 75-90% latency reduction potential with WebSocket upgrade.
 
 ---
 
 **Analysis Date**: October 22, 2025  
 **System Version**: GhcCalc 1.0.0  
 **Protocol Version**: HTTP/1.1 with JSON  
-**Analysis Scope**: Complete browser-server communication stack
+**Analysis Scope**: Complete browser-server communication stack  
+**WebSocket Analysis**: See WEBSOCKET_PERFORMANCE_ANALYSIS.md for upgrade path
