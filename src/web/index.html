@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GhcCalc LaTeX TI-84 Calculator</title>
+    <style>
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #2c3e50, #34495e);
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .calculator-main {
+            background: #2c3e50;
+            border: 3px solid #1a252f;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+            max-width: 480px;
+        }
+        .calculator-title {
+            color: #ecf0f1;
+            text-align: center;
+            margin: 0 0 20px 0;
+            font-size: 24px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+        .calculator-display {
+            width: 100%;
+            height: 80px;
+            font-size: 28px;
+            font-family: 'Courier New', monospace;
+            text-align: right;
+            padding: 10px 15px;
+            border: 3px inset #34495e;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            background: #1a252f;
+            color: #2ecc71;
+            box-sizing: border-box;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            overflow: hidden;
+        }
+        .calculator-result {
+            width: 100%;
+            height: 60px;
+            font-size: 32px;
+            font-family: 'Courier New', monospace;
+            text-align: right;
+            padding: 10px 15px;
+            border: 2px solid #27ae60;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            background: #0f1419;
+            color: #f39c12;
+            box-sizing: border-box;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            overflow: hidden;
+            font-weight: bold;
+            min-height: 60px;
+        }
+        .calculator-keypad {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+        }
+        .calc-btn {
+            height: 55px;
+            font-size: 16px;
+            font-family: 'Courier New', monospace;
+            border: 2px outset #34495e;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.1s;
+            font-weight: bold;
+        }
+        .calc-btn:active {
+            border: 2px inset #34495e;
+            transform: translateY(1px);
+        }
+        .number-key {
+            background: #ecf0f1;
+            color: #2c3e50;
+        }
+        .number-key:hover {
+            background: #d5dbdb;
+        }
+        .operator-key {
+            background: #3498db;
+            color: white;
+        }
+        .operator-key:hover {
+            background: #2980b9;
+        }
+        .function-key {
+            background: #e74c3c;
+            color: white;
+            font-size: 14px;
+        }
+        .function-key:hover {
+            background: #c0392b;
+        }
+        .special-key {
+            background: #f39c12;
+            color: white;
+        }
+        .special-key:hover {
+            background: #e67e22;
+        }
+        .wide-key {
+            grid-column: span 2;
+        }
+        .latex-display {
+            min-height: 40px;
+            margin-top: 15px;
+            padding: 10px;
+            background: #34495e;
+            border-radius: 5px;
+            color: #ecf0f1;
+            font-family: 'Times New Roman', serif;
+            border: 1px solid #1a252f;
+        }
+        .mode-selector {
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        .mode-selector label {
+            color: #ecf0f1;
+            margin-right: 15px;
+            font-size: 14px;
+        }
+        .mode-selector input[type="radio"] {
+            margin-right: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="calculator-main" data-testid="calculator-main">
+        <h1 class="calculator-title" data-testid="calculator-title">GhcCalc LaTeX TI-84 Calculator</h1>
+        
+        <div class="mode-selector">
+            <label>
+                <input type="radio" name="mode" value="javascript" checked> JavaScript
+            </label>
+            <label>
+                <input type="radio" name="mode" value="python"> Python
+            </label>
+            <label>
+                <input type="radio" name="mode" value="haskell"> Haskell
+            </label>
+        </div>
+
+        <div class="calculator-display" data-testid="calculator-display">0</div>
+        <div class="calculator-result" data-testid="calculator-result"></div>
+        
+        <div class="calculator-keypad" data-testid="calculator-keypad">
+            <!-- Row 1: Functions -->
+            <button class="calc-btn function-key" data-testid="key-sin" onclick="insertFunction('sin')">sin</button>
+            <button class="calc-btn function-key" data-testid="key-cos" onclick="insertFunction('cos')">cos</button>
+            <button class="calc-btn function-key" data-testid="key-tan" onclick="insertFunction('tan')">tan</button>
+            <button class="calc-btn function-key" data-testid="key-log" onclick="insertFunction('log')">log</button>
+            <button class="calc-btn function-key" data-testid="key-ln" onclick="insertFunction('ln')">ln</button>
+
+            <!-- Row 2: More functions -->
+            <button class="calc-btn function-key" data-testid="key-sqrt" onclick="insertFunction('sqrt')">√</button>
+            <button class="calc-btn special-key" data-testid="key-^" onclick="insertOperator('^')">^</button>
+            <button class="calc-btn special-key" data-testid="key-(" onclick="insertSymbol('(')">(</button>
+            <button class="calc-btn special-key" data-testid="key-)" onclick="insertSymbol(')')">)</button>
+            <button class="calc-btn special-key" data-testid="key-CE" onclick="clearEntry()">CE</button>
+
+            <!-- Row 3: Clear and operators -->
+            <button class="calc-btn operator-key" data-testid="key-C" onclick="clearAll()">C</button>
+            <button class="calc-btn special-key" data-testid="key-x" onclick="insertVariable('x')">x</button>
+            <button class="calc-btn special-key" data-testid="key-y" onclick="insertVariable('y')">y</button>
+            <button class="calc-btn operator-key" data-testid="key-/" onclick="insertOperator('/')">÷</button>
+            <button class="calc-btn operator-key" data-testid="key-*" onclick="insertOperator('*')">×</button>
+
+            <!-- Row 4: Numbers 7-9 -->
+            <button class="calc-btn number-key" data-testid="key-7" onclick="insertNumber('7')">7</button>
+            <button class="calc-btn number-key" data-testid="key-8" onclick="insertNumber('8')">8</button>
+            <button class="calc-btn number-key" data-testid="key-9" onclick="insertNumber('9')">9</button>
+            <button class="calc-btn operator-key" data-testid="key--" onclick="insertOperator('-')">-</button>
+            <button class="calc-btn special-key" data-testid="key-ans" onclick="insertAns()">ANS</button>
+
+            <!-- Row 5: Numbers 4-6 -->
+            <button class="calc-btn number-key" data-testid="key-4" onclick="insertNumber('4')">4</button>
+            <button class="calc-btn number-key" data-testid="key-5" onclick="insertNumber('5')">5</button>
+            <button class="calc-btn number-key" data-testid="key-6" onclick="insertNumber('6')">6</button>
+            <button class="calc-btn operator-key" data-testid="key-+" onclick="insertOperator('+')">+</button>
+            <button class="calc-btn special-key" data-testid="key-sto" onclick="storeValue()">STO</button>
+
+            <!-- Row 6: Numbers 1-3 -->
+            <button class="calc-btn number-key" data-testid="key-1" onclick="insertNumber('1')">1</button>
+            <button class="calc-btn number-key" data-testid="key-2" onclick="insertNumber('2')">2</button>
+            <button class="calc-btn number-key" data-testid="key-3" onclick="insertNumber('3')">3</button>
+            <button class="calc-btn operator-key wide-key" data-testid="key-=" onclick="calculateResult()" rowspan="2">=</button>
+
+            <!-- Row 7: Zero and decimal -->
+            <button class="calc-btn number-key wide-key" data-testid="key-0" onclick="insertNumber('0')">0</button>
+            <button class="calc-btn number-key" data-testid="key-." onclick="insertSymbol('.')">.</button>
+        </div>
+
+        <div class="latex-display" data-testid="latex-display"></div>
+    </div>
+
+    <script type="module" src="./calculator.js"></script>
+</body>
+</html>

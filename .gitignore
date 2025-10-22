@@ -1,0 +1,131 @@
+# Haskell
+dist/
+dist-*
+cabal-dev
+*.o
+*.hi
+*.hie
+*.chi
+*.chs.h
+*.dyn_o
+*.dyn_hi
+.hpc
+.hsenv
+.cabal-sandbox/
+cabal.sandbox.config
+*.prof
+*.aux
+*.hp
+*.eventlog
+.stack-work/
+cabal.project.local
+cabal.project.local~
+.HTF/
+.ghc.environment.*
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Build outputs
+build/
+dist-newstyle/
+.ninja_deps
+.ninja_log
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Python (for SymPy integration)
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# Node.js (for any JS tooling)
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Temporary files
+*.tmp
+*.temp
+*.log
+*.bak
+*.orig
+
+# Test outputs
+test-results/
+coverage/
+*.tix
+
+# Documentation build artifacts
+docs/build/
+docs/_build/
+
+# Local configuration
+.env
+.env.local
+local.config
+
+# Browser cache for embedded web server
+/tmp/ghc-calc-chrome-*
+
+# Editor backups
+*.backup
+*~
+\#*\#
+.\#*
+
+# Cabal build artifacts
+dist/
+dist-newstyle/
+cabal.project.local*
+.ghc.environment.*
+
+# Stack build artifacts (if using Stack)
+.stack-work/
+stack.yaml.lock
+
+# GHC temporary files
+*.hi-boot
+*.o-boot
+
+# Profiling outputs
+*.prof
+*.hp
+*.ps
+*.aux
+*.eventlog
+
+# Coverage reports
+.hpc/
+*.mix
+
+# Benchmarking
+benchmarks/results/
+criterion/
+
+# Local testing
+test_output/
+test_logs/

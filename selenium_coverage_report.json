@@ -1,0 +1,287 @@
+{
+  "selenium_test_coverage_report": {
+    "generated_at": "2025-10-21",
+    "analysis_summary": {
+      "summary": {
+        "total_test_files": 2,
+        "total_test_methods": 10,
+        "ui_elements_found": 6,
+        "functionality_coverage_percentage": 85.71428571428571
+      },
+      "functionality_coverage": {
+        "visual_verification": true,
+        "button_interaction": true,
+        "mathematical_operations": true,
+        "error_handling": false,
+        "performance_testing": true,
+        "layout_verification": true,
+        "user_flows": true
+      },
+      "ui_elements_tested": [
+        "[data-key='clear']",
+        "brand-label",
+        "[data-key='enter']",
+        "display",
+        "calculator",
+        ".display input, .display .result, .display"
+      ],
+      "coverage_gaps": {
+        "missing_ui_elements": [],
+        "missing_functionality": [
+          "error_handling"
+        ],
+        "untested_buttons": [
+          "number_buttons: 0",
+          "number_buttons: 1",
+          "number_buttons: 2",
+          "number_buttons: 3",
+          "number_buttons: 4",
+          "number_buttons: 5",
+          "number_buttons: 6",
+          "number_buttons: 7",
+          "number_buttons: 8",
+          "number_buttons: 9",
+          "operation_buttons: add",
+          "operation_buttons: subtract",
+          "operation_buttons: multiply",
+          "operation_buttons: divide",
+          "function_buttons: sin",
+          "function_buttons: cos",
+          "function_buttons: tan",
+          "function_buttons: log",
+          "function_buttons: ln",
+          "modifier_buttons: 2nd",
+          "modifier_buttons: alpha",
+          "modifier_buttons: del",
+          "navigation_buttons: up",
+          "navigation_buttons: down",
+          "navigation_buttons: left",
+          "navigation_buttons: right",
+          "special_buttons: on",
+          "special_buttons: mode"
+        ]
+      },
+      "recommendations": [
+        "Add tests for error handling scenarios (invalid input, division by zero)",
+        "Add tests for 28 untested buttons"
+      ]
+    },
+    "detailed_file_analysis": {
+      "tests/test_selenium_full_coverage.py": {
+        "file": "tests/test_selenium_full_coverage.py",
+        "classes": [
+          {
+            "name": "GhcCalcSeleniumTestSuite",
+            "methods": [
+              "__init__",
+              "setup_server",
+              "setup_driver",
+              "load_calculator",
+              "test_visual_layout_verification",
+              "test_button_functionality",
+              "test_basic_calculations",
+              "test_responsive_performance",
+              "click_sequence",
+              "get_display_value",
+              "run_all_tests",
+              "generate_report",
+              "cleanup"
+            ]
+          }
+        ],
+        "test_methods": [
+          {
+            "name": "test_visual_layout_verification",
+            "docstring": "Test 1: Visual layout and positioning verification",
+            "line_start": 121,
+            "line_end": 178
+          },
+          {
+            "name": "test_button_functionality",
+            "docstring": "Test 2: Button functionality and interactions",
+            "line_start": 180,
+            "line_end": 243
+          },
+          {
+            "name": "test_basic_calculations",
+            "docstring": "Test 3: Basic arithmetic calculations",
+            "line_start": 245,
+            "line_end": 310
+          },
+          {
+            "name": "test_responsive_performance",
+            "docstring": "Test 4: Performance and responsiveness",
+            "line_start": 312,
+            "line_end": 369
+          }
+        ],
+        "helper_methods": [
+          "main",
+          "setup_server",
+          "setup_driver",
+          "load_calculator",
+          "click_sequence",
+          "get_display_value",
+          "run_all_tests",
+          "generate_report",
+          "cleanup"
+        ],
+        "imports": [
+          "time",
+          "json",
+          "subprocess",
+          "sys",
+          "pathlib",
+          "selenium",
+          "selenium.webdriver.common.by",
+          "selenium.webdriver.chrome.options",
+          "selenium.webdriver.support.ui",
+          "selenium.webdriver.support",
+          "selenium.common.exceptions",
+          "requests",
+          "requests"
+        ],
+        "assertions": [],
+        "ui_elements_tested": [
+          "[data-key='clear']",
+          "[data-key='enter']",
+          "brand-label",
+          "display",
+          "calculator"
+        ],
+        "functionality_coverage": {
+          "visual_verification": true,
+          "button_interaction": true,
+          "mathematical_operations": true,
+          "error_handling": false,
+          "performance_testing": true,
+          "layout_verification": true,
+          "user_flows": false
+        }
+      },
+      "tests/test_selenium_comprehensive.py": {
+        "file": "tests/test_selenium_comprehensive.py",
+        "classes": [
+          {
+            "name": "TestResult",
+            "methods": []
+          },
+          {
+            "name": "GhcCalcSeleniumTestSuite",
+            "methods": [
+              "__init__",
+              "setup_server",
+              "setup_driver",
+              "load_calculator",
+              "test_visual_layout_verification",
+              "test_authentic_ti84_button_layout",
+              "test_basic_arithmetic_operations",
+              "test_advanced_mathematical_functions",
+              "test_user_interaction_flows",
+              "test_performance_and_responsiveness",
+              "click_button",
+              "input_expression",
+              "get_display_value",
+              "assert_element_text",
+              "run_all_tests",
+              "generate_report",
+              "cleanup"
+            ]
+          }
+        ],
+        "test_methods": [
+          {
+            "name": "test_visual_layout_verification",
+            "docstring": "Test 1: Visual layout and positioning verification",
+            "line_start": 151,
+            "line_end": 198
+          },
+          {
+            "name": "test_authentic_ti84_button_layout",
+            "docstring": "Test 2: Authentic TI-84 Plus CE button layout",
+            "line_start": 200,
+            "line_end": 254
+          },
+          {
+            "name": "test_basic_arithmetic_operations",
+            "docstring": "Test 3: Basic arithmetic operations",
+            "line_start": 256,
+            "line_end": 317
+          },
+          {
+            "name": "test_advanced_mathematical_functions",
+            "docstring": "Test 4: Advanced mathematical functions",
+            "line_start": 319,
+            "line_end": 373
+          },
+          {
+            "name": "test_user_interaction_flows",
+            "docstring": "Test 5: User interaction flows and edge cases",
+            "line_start": 375,
+            "line_end": 445
+          },
+          {
+            "name": "test_performance_and_responsiveness",
+            "docstring": "Test 6: Performance and responsiveness",
+            "line_start": 447,
+            "line_end": 494
+          }
+        ],
+        "helper_methods": [
+          "main",
+          "setup_server",
+          "setup_driver",
+          "load_calculator",
+          "click_button",
+          "input_expression",
+          "get_display_value",
+          "assert_element_text",
+          "run_all_tests",
+          "generate_report",
+          "cleanup"
+        ],
+        "imports": [
+          "time",
+          "json",
+          "subprocess",
+          "sys",
+          "typing",
+          "pathlib",
+          "dataclasses",
+          "selenium",
+          "selenium.webdriver.common.by",
+          "selenium.webdriver.common.keys",
+          "selenium.webdriver.common.action_chains",
+          "selenium.webdriver.chrome.options",
+          "selenium.webdriver.support.ui",
+          "selenium.webdriver.support",
+          "selenium.webdriver.remote.webelement",
+          "selenium.common.exceptions",
+          "requests",
+          "requests"
+        ],
+        "assertions": [],
+        "ui_elements_tested": [
+          "[data-key='enter']",
+          "brand-label",
+          "display",
+          "calculator",
+          ".display input, .display .result, .display"
+        ],
+        "functionality_coverage": {
+          "visual_verification": true,
+          "button_interaction": true,
+          "mathematical_operations": true,
+          "error_handling": false,
+          "performance_testing": true,
+          "layout_verification": true,
+          "user_flows": true
+        }
+      }
+    },
+    "test_files_found": [
+      "tests/test_selenium_full_coverage.py",
+      "tests/test_selenium_comprehensive.py"
+    ]
+  }
+}

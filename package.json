@@ -1,0 +1,31 @@
+{
+  "name": "ghc-calc",
+  "version": "1.0.0",
+  "description": "Pure Haskell Calculator with TypeScript Client",
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "build:watch": "tsc --watch",
+    "dev": "tsc --watch",
+    "type-check": "tsc --noEmit",
+    "clean": "rm -rf dist",
+    "test": "echo \"TypeScript compilation test\" && npm run type-check"
+  },
+  "devDependencies": {
+    "typescript": "^5.2.2",
+    "@types/node": "^20.8.0"
+  },
+  "files": [
+    "dist/**/*",
+    "src/**/*"
+  ],
+  "keywords": [
+    "calculator",
+    "haskell",
+    "typescript",
+    "mathematics",
+    "ti-84"
+  ],
+  "author": "GhcCalc Development Team",
+  "license": "MIT"
+}

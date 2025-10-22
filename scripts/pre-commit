@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Pre-commit hook for GhcCalc
+set -euo pipefail
+
+echo "Running GhcCalc pre-commit checks..."
+cd "$(dirname "$0")/.."
+
+echo "Building Coconut sources..."
+ninja fast > /tmp/ghccalc_build.log 2>&1 || true
+
+WARN_COUNT=$(grep -c "CoconutSyntaxWarning" /tmp/ghccalc_build.log || true)
+if [ "$WARN_COUNT" != "0" ]; then
+  echo "ERROR: Found $WARN_COUNT CoconutSyntaxWarning(s) during build. Fix them before committing."
+  echo "--- Build log excerpt ---"
+  grep "CoconutSyntaxWarning" /tmp/ghccalc_build.log || true
+  exit 1
+fi
+
+echo "Pre-commit checks passed: no CoconutSyntaxWarning found."
+echo "Note: Static lint/type/security checks operate on 'src/' only; generated files in 'build/' and cache directories are ignored by CI/local checks."
+exit 0

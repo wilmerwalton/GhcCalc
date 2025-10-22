@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GhcCalc Client Tests - Trace Mode</title>
+    <style>
+        body { font-family: monospace; margin: 20px; background: #1a1a1a; color: #00ff00; }
+        .test-output { background: #000; padding: 20px; border-radius: 5px; margin: 20px 0; }
+        .calculator-mockup { display: none; } /* Hide actual calculator UI */
+        button { margin: 5px; padding: 10px; font-size: 14px; }
+    </style>
+</head>
+<body>
+    <h1>🔍 GhcCalc Client Tests - Trace Mode</h1>
+    
+    <!-- Hidden calculator elements for testing -->
+    <div class="calculator-mockup">
+        <div data-testid="calculator-display">0</div>
+        <div data-testid="calculator-result"></div>
+        <div data-testid="latex-display">Ready</div>
+        
+        <!-- Mode selector -->
+        <input type="radio" name="mode" value="javascript" checked>
+        <input type="radio" name="mode" value="python">
+        <input type="radio" name="mode" value="haskell">
+        
+        <!-- Test buttons -->
+        <button data-testid="btn-run-tests">Run Tests</button>
+        <button data-testid="btn-benchmark">Benchmark</button>
+    </div>
+    
+    <!-- Test output area -->
+    <div class="test-output">
+        <h2>Test Execution Log</h2>
+        <pre id="test-log"></pre>
+    </div>
+    
+    <button onclick="runBasicTestsWithTrace()">🧪 Run Basic Tests (Trace Mode)</button>
+    <button onclick="runPerformanceTestsWithTrace()">⚡ Run Performance Tests (Trace Mode)</button>
+    <button onclick="runSimulationTestWithTrace()">🎮 Run Simulation Test (Trace Mode)</button>
+    <button onclick="clearLogs()">🗑️ Clear Logs</button>
+    
+    <!-- Load TypeScript modules -->
+    <script type="module">
+        import { CalculatorLogger } from './dist/web/logger.js';
+        import { TI84Calculator } from './dist/web/calculator-core.js';
+        
+        // Global variables for testing
+        window.testLogger = new CalculatorLogger();
+        window.testCalculator = new TI84Calculator(window.testLogger);
+        
+        // Override console methods to capture trace output
+        const originalConsole = {
+            log: console.log,
+            debug: console.debug,
+            info: console.info,
+            warn: console.warn,
+            error: console.error
+        };
+        
+        function logToPage(level, ...args) {
+            const logElement = document.getElementById('test-log');
+            const timestamp = new Date().toTimeString().split(' ')[0];
+            const message = args.map(arg => 
+                typeof arg === 'object' ? JSON.stringify(arg, null, 2) : arg
+            ).join(' ');
+            
+            logElement.textContent += `[${timestamp}] ${level.toUpperCase()}: ${message}\n`;
+            logElement.scrollTop = logElement.scrollHeight;
+            
+            // Also call original console method
+            originalConsole[level](...args);
+        }
+        
+        // Override console methods
+        console.log = (...args) => logToPage('trace', ...args);
+        console.debug = (...args) => logToPage('debug', ...args);
+        console.info = (...args) => logToPage('info', ...args);
+        console.warn = (...args) => logToPage('warn', ...args);
+        console.error = (...args) => logToPage('error', ...args);
+        
+        // Global test functions
+        window.runBasicTestsWithTrace = async function() {
+            logToPage('info', '🧪 Starting Basic Tests in Trace Mode...');
+            try {
+                const testingInterface = window.testCalculator.getTestingInterface();
+                const results = await testingInterface.runBasicTests();
+                
+                logToPage('info', '📊 Basic Test Results:', {
+                    total: results.total,
+                    passed: results.passed,
+                    failed: results.failed,
+                    passRate: results.passRate
+                });
+                
+                // Log each test result
+                results.results.forEach((result, index) => {
+                    const status = result.passed ? '✅' : '❌';
+                    logToPage('info', `${status} Test ${index + 1}: ${result.expression} = ${result.actualResult} (expected ${result.expectedResult})`);
+                });
+                
+            } catch (error) {
+                logToPage('error', '❌ Basic Tests Failed:', error.message);
+            }
+        };
+        
+        window.runPerformanceTestsWithTrace = async function() {
+            logToPage('info', '⚡ Starting Performance Tests in Trace Mode...');
+            try {
+                const testingInterface = window.testCalculator.getTestingInterface();
+                const results = await testingInterface.runPerformanceTests();
+                
+                results.forEach((benchmark, index) => {
+                    logToPage('info', `📈 Benchmark ${index + 1}:`, {
+                        expression: benchmark.expression,
+                        mode: benchmark.mode,
+                        iterations: benchmark.iterations,
+                        avgTime: benchmark.avgTime,
+                        minTime: benchmark.minTime,
+                        maxTime: benchmark.maxTime,
+                        consistent: benchmark.consistent
+                    });
+                });
+                
+            } catch (error) {
+                logToPage('error', '❌ Performance Tests Failed:', error.message);
+            }
+        };
+        
+        window.runSimulationTestWithTrace = async function() {
+            logToPage('info', '🎮 Starting Simulation Test in Trace Mode...');
+            try {
+                const testingInterface = window.testCalculator.getTestingInterface();
+                
+                const simulation = await testingInterface.simulateUserInput([
+                    '2',
+                    '+',
+                    '3',
+                    { action: 'calculate' },
+                    { action: 'clear' },
+                    '5',
+                    '*',
+                    '6',
+                    { action: 'calculate' }
+                ], 50); // Faster delay for testing
+                
+                logToPage('info', '🎯 Simulation Results:', {
+                    totalTime: simulation.totalTime,
+                    stepCount: simulation.steps.length
+                });
+                
+                simulation.steps.forEach((step, index) => {
+                    logToPage('debug', `Step ${index + 1}: ${JSON.stringify(step.input)} → Display: "${step.display}" Result: "${step.result}" (${step.duration})`);
+                });
+                
+            } catch (error) {
+                logToPage('error', '❌ Simulation Test Failed:', error.message);
+            }
+        };
+        
+        window.clearLogs = function() {
+            document.getElementById('test-log').textContent = '';
+            window.testLogger.clearLogBuffer();
+        };
+        
+        logToPage('info', '🚀 GhcCalc Client Test Environment Initialized');
+        logToPage('info', '📋 Available test functions: runBasicTests, runPerformanceTests, runSimulationTest');
+    </script>
+</body>
+</html>

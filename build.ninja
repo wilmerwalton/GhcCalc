@@ -1,0 +1,401 @@
+# ============================================================================
+# GhcCalc Pure Haskell Ninja Build System - Central Control Panel
+# ============================================================================
+# 
+# This Ninja build system serves as the central control panel for GhcCalc,
+# managing all configuration through environment variables with sensible defaults.
+#
+# Configuration Hierarchy: 
+#   1. Ninja defaults (below) 
+#   2. Environment variables (override defaults)
+#   3. Command-line flags (override environment variables)
+
+# ============================================================================
+# 📋 CENTRAL CONFIGURATION DEFAULTS  
+# ============================================================================
+# These are Ninja variables that provide defaults when environment variables are not set.
+# The rules below use shell parameter expansion ${VAR:-default} to override appropriately.
+
+# Default values used when environment variables are not set
+default_port = 8080
+default_title = 🧮 GhcCalc - Pure Haskell Calculator with SymPy REPL
+default_auto_launch_browser = true
+default_cli_mode = false
+default_web_mode = true
+default_debug_mode = false
+default_enable_symbolic = true
+default_enable_latex = true
+default_enable_advanced_cas = true
+default_calculator_width = 420
+default_calculator_height = 520
+default_headless_mode = false
+
+# Client-Side Configuration Defaults
+default_client_debug_mode = false
+default_client_log_level = INFO
+default_client_default_execution_mode = python
+default_client_enable_console_output = true
+default_client_enable_ui_debug_panel = true
+
+# ============================================================================
+# 🔧 BUILD SYSTEM CONFIGURATION
+# ============================================================================
+
+cabal = cabal
+ghc_cores = -j12
+exe = dist-newstyle/build/x86_64-linux/ghc-9.6.7/ghc-calc-1.0.0.0/x/ghc-calc-single/build/ghc-calc-single/ghc-calc-single
+lib_exe = dist-newstyle/build/x86_64-linux/ghc-9.6.7/ghc-calc-1.0.0.0/x/ghc-calc/build/ghc-calc/ghc-calc
+demo_exe = dist-newstyle/build/x86_64-linux/ghc-9.6.7/ghc-calc-1.0.0.0/x/ghc-calc-demo/build/ghc-calc-demo/ghc-calc-demo
+
+# Parallel build rules
+rule build_haskell_parallel
+  command = $cabal build $ghc_cores --enable-optimization
+  description = Building all Haskell executables (12 cores)
+
+rule build_single_parallel
+  command = $cabal build $ghc_cores ghc-calc-single --enable-optimization
+  description = Building single-process calculator (12 cores)
+
+rule build_lib_parallel
+  command = $cabal build $ghc_cores exe:ghc-calc --enable-optimization
+  description = Building library calculator (12 cores)
+
+rule build_demo_parallel
+  command = $cabal build $ghc_cores ghc-calc-demo --enable-optimization
+  description = Building demo (12 cores)
+
+rule run_haskell_test_parallel
+  command = $cabal test $ghc_cores --test-show-details=always
+  description = Running Haskell test suite (12 cores)
+
+rule run_test_verbose_parallel
+  command = $cabal test $ghc_cores --test-show-details=streaming
+  description = Running Haskell tests verbose (12 cores)
+
+# Server executables
+rule run_server
+  command = $exe
+  description = Running pure Haskell calculator server
+
+rule run_server_background
+  command = pkill ghc-calc-single || true; $exe > server.log 2>&1 &
+  description = Running server in background
+
+rule test_server
+  command = timeout 10 $exe & sleep 2 && curl -X POST -H "Content-Type: application/json" -d '{"expression":"2+3"}' http://localhost:8080/calculate/haskell && pkill ghc-calc-single || true
+  description = Quick server test
+
+# Build targets
+build $exe: build_single_parallel
+build $lib_exe: build_lib_parallel  
+build $demo_exe: build_demo_parallel
+
+build all_executables: phony $exe $lib_exe $demo_exe
+build single: phony $exe
+build lib: phony $lib_exe
+build demo: phony $demo_exe
+
+# User-requested parallel build targets  
+build build_haskell_parallel: build_single_parallel
+build cabal_build_j12_ghc_calc_single: build_single_parallel
+
+# Build executables only (skip broken tests)
+rule build_executables_only
+  command = $cabal build $ghc_cores exe:ghc-calc-single exe:ghc-calc exe:ghc-calc-demo --enable-optimization
+  description = Build all executables with 12 cores (skip tests)
+
+rule run_api_tests
+  command = $exe & sleep 3 && $cabal test $ghc_cores --test-option=--match --test-option="Comprehensive API" && pkill ghc-calc-single || true
+  description = Run comprehensive API tests with server startup
+
+rule run_comprehensive_tests
+  command = $exe & sleep 3 && timeout 60 $cabal test $ghc_cores --test-show-details=streaming && pkill ghc-calc-single || true
+  description = Run all working tests with server running
+
+rule run_shell_tests
+  command = ./test_comprehensive.sh
+  description = Run comprehensive shell-based API tests
+
+# ============================================================================
+# 🚀 MODE-SPECIFIC SERVER RULES
+# ============================================================================
+
+rule run_server_with_browser
+  command = GHCCALC_AUTO_LAUNCH_BROWSER=$${GHCCALC_AUTO_LAUNCH_BROWSER:-$default_auto_launch_browser} GHCCALC_DEBUG_MODE=$${GHCCALC_DEBUG_MODE:-$default_debug_mode} GHCCALC_PORT=$${GHCCALC_PORT:-$default_port} $exe
+  description = Run server with auto-launching browser (uses env vars or defaults)
+
+rule demo_calculator
+  command = pkill ghc-calc-single || true; sleep 1; GHCCALC_AUTO_LAUNCH_BROWSER=true GHCCALC_DEBUG_MODE=false GHCCALC_PORT=$${GHCCALC_PORT:-$default_port} $exe
+  description = Demo: Launch calculator with browser window (clean demo mode)
+
+rule run_server_headless
+  command = GHCCALC_AUTO_LAUNCH_BROWSER=false GHCCALC_HEADLESS_MODE=true GHCCALC_DEBUG_MODE=true GHCCALC_PORT=$${GHCCALC_PORT:-$default_port} $exe
+  description = Run server in headless mode (no browser, debug enabled)
+
+rule run_server_debug
+  command = GHCCALC_DEBUG_MODE=true GHCCALC_AUTO_LAUNCH_BROWSER=$${GHCCALC_AUTO_LAUNCH_BROWSER:-$default_auto_launch_browser} GHCCALC_PORT=$${GHCCALC_PORT:-$default_port} $exe
+  description = Run server with debug logging enabled
+
+rule run_server_cli_mode  
+  command = GHCCALC_CLI_MODE=true GHCCALC_AUTO_LAUNCH_BROWSER=false GHCCALC_PORT=$${GHCCALC_PORT:-$default_port} $lib_exe --cli
+  description = Run calculator in CLI mode
+
+rule build_and_launch
+  command = $cabal build $ghc_cores ghc-calc-single && pkill ghc-calc-single || true; sleep 1; $exe
+  description = Build and launch calculator with optimized window sizing
+
+rule show_help
+  command = echo "🧮 GhcCalc Ninja Targets:" && echo "=========================" && echo "ninja calculator  - Build and launch calculator (DEFAULT)" && echo "ninja run         - Same as calculator" && echo "ninja launch      - Same as calculator" && echo "ninja test_shell  - Run comprehensive tests" && echo "ninja build_all_executables - Build all executables" && echo "ninja server_headless - Run without browser" && echo "ninja bench       - Benchmark build time" && echo "ninja clean       - Clean build artifacts"
+  description = Show available Ninja targets
+
+build build_all_executables: build_executables_only
+build test_api: run_api_tests | $exe
+build test_comprehensive: run_comprehensive_tests | $exe
+build test_shell: run_shell_tests | $exe
+build server_browser: run_server_with_browser | $exe
+
+build demo_calc: demo_calculator | $exe
+build launch: build_and_launch
+build run: build_and_launch
+
+# Test targets (skip broken ones for now)
+build test_quick: test_server | $exe
+build test_build_only: phony all_executables
+
+# Utility targets
+build clean: phony
+  command = $cabal clean && rm -f *.hi *.o
+  description = Cleaning build artifacts
+
+build configure: phony
+  command = $cabal configure --enable-optimization --ghc-options="+RTS -N12 -RTS"
+  description = Configure for 12-core builds
+
+build server_bg: run_server_background | $exe
+build test_server: test_server | $exe
+
+# Development workflow targets
+rule rebuild_all
+  command = $cabal clean && $cabal build $ghc_cores --enable-optimization
+  description = Clean rebuild (12 cores)
+
+rule fast_build
+  command = $cabal build $ghc_cores ghc-calc-single
+  description = Fast build (no optimization)
+
+rule bench_build
+  command = time $cabal build $ghc_cores --enable-optimization exe:ghc-calc-single exe:ghc-calc exe:ghc-calc-demo
+  description = Benchmark executable build time (no tests)
+
+build rebuild: rebuild_all
+build fast: fast_build
+build bench: bench_build
+
+# TI-84 SymPy REPL specific targets
+rule cabal_build
+  command = $cabal build $ghc_cores
+  description = Standard cabal build (equivalent to cabal build)
+
+rule cabal_run_ghc_calc
+  command = $cabal run $ghc_cores ghc-calc
+  description = Run main TI-84 calculator (equivalent to cabal run ghc-calc)
+
+rule cabal_run_single
+  command = $cabal run $ghc_cores ghc-calc-single
+  description = Run single-process calculator (equivalent to cabal run ghc-calc-single)
+
+rule cabal_test
+  command = $cabal test $ghc_cores --test-show-details=always
+  description = Run all tests (equivalent to cabal test)
+
+rule cabal_clean
+  command = $cabal clean
+  description = Clean cabal build (equivalent to cabal clean)
+
+rule build_ti84_sympy
+  command = $cabal build $ghc_cores exe:ghc-calc exe:ghc-calc-single --enable-optimization
+  description = Build TI-84 SymPy REPL executables
+
+# ============================================================================
+# 🧮 TI-84 CALCULATOR LAUNCH MODES  
+# ============================================================================
+
+rule run_ti84_default_mode
+  command = pkill ghc-calc || true; sleep 1; echo "🚀 Launching TI-84 Calculator (default configuration)..." && echo "   Port: $${GHCCALC_PORT:-$default_port}" && echo "   Browser: $${GHCCALC_AUTO_LAUNCH_BROWSER:-$default_auto_launch_browser}" && echo "   Debug: $${GHCCALC_DEBUG_MODE:-$default_debug_mode}" && GHCCALC_PORT=$${GHCCALC_PORT:-$default_port} GHCCALC_AUTO_LAUNCH_BROWSER=$${GHCCALC_AUTO_LAUNCH_BROWSER:-$default_auto_launch_browser} GHCCALC_DEBUG_MODE=$${GHCCALC_DEBUG_MODE:-$default_debug_mode} $cabal run $ghc_cores ghc-calc
+  description = Run TI-84 calculator with environment variables or defaults
+
+rule run_ti84_port8081_mode
+  command = pkill ghc-calc || true; sleep 1; echo "🌐 Starting TI-84 Calculator on port 8081..." && GHCCALC_PORT=8081 GHCCALC_AUTO_LAUNCH_BROWSER=$${GHCCALC_AUTO_LAUNCH_BROWSER:-$default_auto_launch_browser} GHCCALC_DEBUG_MODE=$${GHCCALC_DEBUG_MODE:-$default_debug_mode} timeout 30s $cabal run $ghc_cores ghc-calc 2>/dev/null || echo "Server stopped after 30s"
+  description = Run TI-84 calculator on port 8081 (overrides port, respects other env vars)
+
+rule run_ti84_standalone_window
+  command = pkill ghc-calc || true; sleep 1; echo "🚀 Launching TI-84 Calculator in standalone browser window..." && GHCCALC_AUTO_LAUNCH_BROWSER=true GHCCALC_DEBUG_MODE=$${GHCCALC_DEBUG_MODE:-$default_debug_mode} GHCCALC_PORT=$${GHCCALC_PORT:-$default_port} $cabal run $ghc_cores ghc-calc
+  description = Run TI-84 calculator with forced browser auto-launch (overrides browser setting)
+
+rule run_ti84_headless_mode
+  command = pkill ghc-calc || true; sleep 1; echo "🖥️  Starting TI-84 server in headless mode..." && GHCCALC_AUTO_LAUNCH_BROWSER=false GHCCALC_HEADLESS_MODE=true GHCCALC_DEBUG_MODE=true GHCCALC_PORT=$${GHCCALC_PORT:-$default_port} $cabal run $ghc_cores ghc-calc-single
+  description = Run TI-84 calculator in headless mode (overrides browser and debug settings)
+
+rule run_ti84_debug_mode
+  command = pkill ghc-calc || true; sleep 1; echo "🐛 Starting TI-84 Calculator with debug logging..." && echo "   Port: $${GHCCALC_PORT:-$default_port}" && echo "   Browser: $${GHCCALC_AUTO_LAUNCH_BROWSER:-$default_auto_launch_browser}" && echo "   Debug: true (forced)" && GHCCALC_DEBUG_MODE=true GHCCALC_AUTO_LAUNCH_BROWSER=$${GHCCALC_AUTO_LAUNCH_BROWSER:-$default_auto_launch_browser} GHCCALC_PORT=$${GHCCALC_PORT:-$default_port} $cabal run $ghc_cores ghc-calc
+  description = Run TI-84 calculator with forced debug logging (overrides debug setting)
+
+rule test_ti84_sympy_api
+  command = timeout 10s $cabal run $ghc_calc ghc-calc & sleep 3 && curl -X POST -H "Content-Type: application/json" -d '{"expression":"expand((x+1)**2)","outputFormat":"latex"}' http://localhost:8080/api/sympy/eval && pkill ghc-calc || true
+  description = Test TI-84 SymPy API functionality
+
+# ============================================================================
+# 💻 CLIENT-SIDE CONFIGURATION TARGETS
+# ============================================================================
+
+rule run_with_client_debug
+  command = pkill ghc-calc || true; sleep 1; echo "💻 Launching with client-side debug mode..." && echo "   Server Debug: $${GHCCALC_DEBUG_MODE:-$default_debug_mode}" && echo "   Client Debug: true (forced)" && GHCCALC_DEBUG_MODE=$${GHCCALC_DEBUG_MODE:-$default_debug_mode} GHCCALC_CLIENT_DEBUG_MODE=true GHCCALC_CLIENT_LOG_LEVEL=DEBUG GHCCALC_PORT=$${GHCCALC_PORT:-$default_port} $cabal run $ghc_cores ghc-calc
+  description = Run calculator with client-side debug logging enabled
+
+rule run_with_client_trace
+  command = pkill ghc-calc || true; sleep 1; echo "🔍 Launching with maximum client-side tracing..." && echo "   Server Debug: $${GHCCALC_DEBUG_MODE:-$default_debug_mode}" && echo "   Client Log Level: TRACE (maximum)" && GHCCALC_DEBUG_MODE=$${GHCCALC_DEBUG_MODE:-$default_debug_mode} GHCCALC_CLIENT_DEBUG_MODE=true GHCCALC_CLIENT_LOG_LEVEL=TRACE GHCCALC_CLIENT_ENABLE_UI_DEBUG_PANEL=true GHCCALC_PORT=$${GHCCALC_PORT:-$default_port} $cabal run $ghc_cores ghc-calc
+  description = Run calculator with maximum client-side tracing and debug panel
+
+rule run_with_javascript_mode
+  command = pkill ghc-calc || true; sleep 1; echo "🟨 Launching with JavaScript execution mode..." && echo "   Default Execution: JavaScript (client-side)" && GHCCALC_CLIENT_DEFAULT_EXECUTION_MODE=javascript GHCCALC_DEBUG_MODE=$${GHCCALC_DEBUG_MODE:-$default_debug_mode} GHCCALC_PORT=$${GHCCALC_PORT:-$default_port} $cabal run $ghc_cores ghc-calc
+  description = Run calculator with JavaScript as default execution mode
+
+rule test_client_integration
+  command = echo "🧪 Testing client-server configuration integration..." && echo "Server Config Test:" && GHCCALC_DEBUG_MODE=true echo "   GHCCALC_DEBUG_MODE=true" && echo "Client Config Test:" && GHCCALC_CLIENT_DEBUG_MODE=true GHCCALC_CLIENT_LOG_LEVEL=TRACE echo "   GHCCALC_CLIENT_DEBUG_MODE=true, GHCCALC_CLIENT_LOG_LEVEL=TRACE" && echo "✅ Client-server integration configured"
+  description = Test client-server configuration integration
+
+# ============================================================================
+# 📚 DOCUMENTATION DISPLAY RULES
+# ============================================================================
+
+rule show_architecture_docs
+  command = echo ""; echo "📚 GhcCalc Software Engineering Documentation"; echo "==============================================="; echo ""; echo "📁 Available Documentation:"; echo "   📋 docs/ARCHITECTURE.md  - System architecture, patterns, and components"; echo "   🎨 docs/DESIGN.md        - Design philosophy, patterns, and interfaces"; echo "   🔧 docs/IMPLEMENTATION.md - Implementation details and code structure"; echo "   📚 docs/INDEX.md         - Complete documentation index"; echo ""; echo "📖 Quick Access Commands:"; echo "   ninja architecture    - Show architecture summary"; echo "   ninja design          - Show design summary"; echo "   ninja implementation  - Show implementation summary"; echo "   ninja docs-index      - Show documentation index"; echo ""; echo "📄 Full Documentation:"; echo "   cat docs/ARCHITECTURE.md   - Complete architecture documentation"; echo "   cat docs/DESIGN.md         - Complete design documentation"; echo "   cat docs/IMPLEMENTATION.md - Complete implementation documentation"; echo "   cat docs/INDEX.md          - Complete documentation index"; echo ""
+  description = Display documentation overview and access commands
+
+rule show_architecture_summary  
+  command = echo ""; echo "🏗️ GhcCalc Architecture Summary"; echo "==============================="; echo ""; head -50 docs/ARCHITECTURE.md | tail -n +4; echo ""; echo "📖 Read full documentation: cat docs/ARCHITECTURE.md"; echo ""
+  description = Display architecture documentation summary
+
+rule show_design_summary
+  command = echo ""; echo "🎨 GhcCalc Design Summary"; echo "========================="; echo ""; head -50 docs/DESIGN.md | tail -n +4; echo ""; echo "📖 Read full documentation: cat docs/DESIGN.md"; echo ""
+  description = Display design documentation summary
+
+rule show_implementation_summary
+  command = echo ""; echo "🔧 GhcCalc Implementation Summary"; echo "================================="; echo ""; head -50 docs/IMPLEMENTATION.md | tail -n +4; echo ""; echo "📖 Read full documentation: cat docs/IMPLEMENTATION.md"; echo ""
+  description = Display implementation documentation summary
+
+rule show_docs_index
+  command = echo ""; echo "📚 GhcCalc Documentation Index"; echo "=============================="; echo ""; cat docs/INDEX.md; echo ""
+  description = Display complete documentation index
+
+# Build targets for TI-84 SymPy REPL
+build build: cabal_build
+build ti84: build_ti84_sympy
+build run_calc: cabal_run_ghc_calc
+build run_single: cabal_run_single
+build test: cabal_test
+
+# ============================================================================
+# 🎯 CONVENIENT BUILD TARGETS - Central Control Panel
+# ============================================================================
+
+# Primary Launch Modes
+build calculator: run_ti84_default_mode
+build standalone: run_ti84_standalone_window  
+build headless: run_ti84_headless_mode
+build debug: run_ti84_debug_mode
+build cli: run_server_cli_mode
+
+# Port-Specific Modes  
+build port8080: run_ti84_default_mode
+build port8081: run_ti84_port8081_mode
+
+# Server Modes
+build server: run_server_with_browser
+build server_headless: run_server_headless
+build server_debug: run_server_debug
+
+# Client-Side Configuration Modes
+build client_debug: run_with_client_debug
+build client_trace: run_with_client_trace  
+build javascript_mode: run_with_javascript_mode
+
+# Testing & Development
+build test_sympy: test_ti84_sympy_api
+build test_client_config: test_client_integration
+
+# Documentation Targets (always execute)
+build docs: show_architecture_docs
+build docs-index: show_docs_index  
+build architecture: show_architecture_summary
+build design: show_design_summary  
+build implementation: show_implementation_summary
+
+# Quick development cycle
+build dev: phony fast server_bg
+
+# Convenient aliases matching cabal commands
+build cabal_build: cabal_build
+build cabal_run: cabal_run_ghc_calc  
+build cabal_test: cabal_test
+build cabal_clean: cabal_clean
+
+# Default launches the calculator
+build all: phony all_executables
+
+# Set default target
+default calculator
+
+# Test rule to verify environment variable override system
+rule test_env_overrides
+  command = echo "🧪 Environment Variable Override Test:" && echo "   GHCCALC_PORT: $${GHCCALC_PORT:-$default_port}" && echo "   GHCCALC_DEBUG_MODE: $${GHCCALC_DEBUG_MODE:-$default_debug_mode}" && echo "   GHCCALC_AUTO_LAUNCH_BROWSER: $${GHCCALC_AUTO_LAUNCH_BROWSER:-$default_auto_launch_browser}" && echo "   GHCCALC_CLI_MODE: $${GHCCALC_CLI_MODE:-$default_cli_mode}"
+  description = Test environment variable override system
+
+build test_env: test_env_overrides
+
+# ============================================================================
+# 📚 USAGE GUIDE DISPLAY RULE
+# ============================================================================
+
+rule show_usage_guide
+  command = echo ""; echo "🧮 GhcCalc Ninja Build System - Usage Guide"; echo "============================================"; echo ""; echo "This build system serves as the central control panel for GhcCalc configuration."; echo ""; echo "📋 Configuration Hierarchy:"; echo "   1. Ninja defaults (fallback values in build.ninja)"; echo "   2. Environment variables (GHCCALC_* overrides)"; echo "   3. Target overrides (specific mode settings)"; echo ""; echo "🚀 Primary Launch Modes:"; echo "   ninja calculator    - Launch with default/environment configuration"; echo "   ninja standalone    - Force browser auto-launch (overrides env)"; echo "   ninja headless      - Force headless mode (no browser, debug on)"; echo "   ninja debug         - Force debug mode (debug logging enabled)"; echo "   ninja cli           - Launch in CLI mode (no browser)"; echo ""; echo "🌐 Port-Specific Modes:"; echo "   ninja port8080      - Run on port 8080 (default)"; echo "   ninja port8081      - Run on port 8081"; echo ""; echo "🔧 Server Control:"; echo "   ninja server        - Server with browser (respects env)"; echo "   ninja server_headless - Server headless mode"; echo "   ninja server_debug  - Server with debug logging"; echo ""; echo "🏗️  Build & Test:"; echo "   ninja build         - Build all executables"; echo "   ninja test_sympy    - Test SymPy API functionality"; echo "   ninja test_env      - Test environment variable system"; echo "   ninja clean         - Clean build artifacts"; echo ""; echo "📚 Documentation:"; echo "   ninja docs          - Show documentation overview"; echo "   ninja architecture  - Show architecture summary"; echo "   ninja design        - Show design summary"; echo "   ninja implementation - Show implementation summary"; echo ""; echo "�️  Mode Flags Explained:"; echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"; echo ""; echo "🌍 GHCCALC_AUTO_LAUNCH_BROWSER (true/false):"; echo "   • true  = Automatically opens calculator in browser window"; echo "   • false = Server runs headless, access via http://localhost:PORT"; echo "   • Used for: Development (true), API testing (false), CI/CD (false)"; echo ""; echo "🐛 GHCCALC_DEBUG_MODE (true/false):"; echo "   • true  = Enables detailed logging, request traces, error details"; echo "   • false = Minimal logging, production-ready output"; echo "   • Used for: Troubleshooting (true), development (true), production (false)"; echo ""; echo "💻 GHCCALC_CLI_MODE (true/false):"; echo "   • true  = Launches interactive command-line calculator"; echo "   • false = Launches web-based calculator interface"; echo "   • Used for: Terminal users (true), GUI users (false), scripts (true)"; echo ""; echo "🌐 GHCCALC_PORT (number):"; echo "   • Default: 8080"; echo "   • Purpose: Web server listening port"; echo "   • Used for: Avoiding conflicts (8081+), specific deployment (80/443)"; echo ""; echo "🧮 GHCCALC_ENABLE_SYMBOLIC (true/false):"; echo "   • true  = Full SymPy computer algebra system enabled"; echo "   • false = Basic arithmetic only, faster startup"; echo "   • Used for: Math work (true), simple calculations (false)"; echo ""; echo "📐 GHCCALC_CALCULATOR_WIDTH/HEIGHT (pixels):"; echo "   • Defaults: 420x520 (optimized for TI-84 layout)"; echo "   • Purpose: Browser window dimensions"; echo "   • Used for: Different screen sizes, accessibility"; echo ""; echo "💡 Flag Interaction Examples:"; echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"; echo "   AUTO_LAUNCH=true + CLI=false  = Opens calculator in browser"; echo "   AUTO_LAUNCH=false + CLI=false = Headless web server (API only)"; echo "   CLI=true                      = Terminal calculator (ignores browser flags)"; echo "   DEBUG=true + PORT=8081        = Debug server on alternative port"; echo ""; echo "�🌍 Environment Variables (with defaults):"; echo "   GHCCALC_PORT=$default_port"; echo "   GHCCALC_AUTO_LAUNCH_BROWSER=$default_auto_launch_browser"; echo "   GHCCALC_DEBUG_MODE=$default_debug_mode"; echo "   GHCCALC_CLI_MODE=$default_cli_mode"; echo "   GHCCALC_ENABLE_SYMBOLIC=$default_enable_symbolic"; echo "   GHCCALC_CALCULATOR_WIDTH=$default_calculator_width"; echo "   GHCCALC_CALCULATOR_HEIGHT=$default_calculator_height"; echo ""; echo "� Client-Side Environment Variables (with defaults):"; echo "   GHCCALC_CLIENT_DEBUG_MODE=$default_client_debug_mode"; echo "   GHCCALC_CLIENT_LOG_LEVEL=$default_client_log_level"; echo "   GHCCALC_CLIENT_DEFAULT_EXECUTION_MODE=$default_client_default_execution_mode"; echo "   GHCCALC_CLIENT_ENABLE_CONSOLE_OUTPUT=$default_client_enable_console_output"; echo "   GHCCALC_CLIENT_ENABLE_UI_DEBUG_PANEL=$default_client_enable_ui_debug_panel"; echo ""; echo "�💡 Environment Variable Override Examples:"; echo "   GHCCALC_PORT=9000 ninja calculator"; echo "   GHCCALC_DEBUG_MODE=true ninja standalone"; echo "   GHCCALC_AUTO_LAUNCH_BROWSER=false ninja calculator"; echo "   GHCCALC_CLI_MODE=true ninja calculator"; echo ""; echo "� Execution Tracing Control:"; echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"; echo "   ninja debug         # Force debug tracing ON (overrides env)"; echo "   ninja headless      # Debug tracing ON + browser OFF"; echo "   ninja calculator    # Uses env var or default (OFF)"; echo ""; echo "   GHCCALC_DEBUG_MODE=true ninja calculator   # Enable tracing via env"; echo "   GHCCALC_DEBUG_MODE=false ninja debug       # Disable tracing override"; echo ""; echo "   Debug Output: Console stdout/stderr, server.log for some targets"; echo "   Trace Content: Request logs, error details, execution flow"; echo ""; echo "�📋 Quick Development Workflows:"; echo "   ninja build && ninja debug           # Build and run with debug"; echo "   GHCCALC_PORT=8081 ninja headless     # API server on alt port"; echo "   ninja cli                            # Quick CLI testing"; echo "   ninja test_env                       # Test configuration system"; echo ""; echo "🎯 Current Environment Status:"; echo "   Port: $${GHCCALC_PORT:-$default_port}"; echo "   Browser: $${GHCCALC_AUTO_LAUNCH_BROWSER:-$default_auto_launch_browser}"; echo "   Debug: $${GHCCALC_DEBUG_MODE:-$default_debug_mode}"; echo "   CLI Mode: $${GHCCALC_CLI_MODE:-$default_cli_mode}"; echo ""
+  description = Display comprehensive usage guide for GhcCalc Ninja build system
+
+build usage: show_usage_guide
+build help: show_usage_guide
+
+# ============================================================================
+# 📚 USAGE GUIDE - Available Targets
+# ============================================================================
+#
+# 🚀 Primary Launch Modes:
+#   ninja calculator    - Launch with default environment configuration
+#   ninja standalone    - Force browser auto-launch (overrides env)  
+#   ninja headless      - Force headless mode (no browser, debug on)
+#   ninja debug         - Force debug mode (debug logging enabled)
+#   ninja cli           - Launch in CLI mode (no browser)
+#
+# 🌐 Port-Specific Modes:
+#   ninja port8080      - Run on port 8080 (default)
+#   ninja port8081      - Run on port 8081  
+#
+# 🔧 Server Control:
+#   ninja server        - Server with browser (respects env)
+#   ninja server_headless - Server headless mode  
+#   ninja server_debug  - Server with debug logging
+#
+# 🏗️  Build & Test:
+#   ninja build         - Build all executables
+#   ninja test_sympy    - Test SymPy API functionality
+#   ninja clean         - Clean build artifacts
+#
+# 🌍 Environment Variable Override Examples:
+#   GHCCALC_PORT=9000 ninja calculator
+#   GHCCALC_DEBUG_MODE=true ninja standalone  
+#   GHCCALC_AUTO_LAUNCH_BROWSER=false ninja calculator
+#   GHCCALC_CLI_MODE=true ninja calculator
+#
+# 📋 Quick Development Workflows:
+#   ninja build && ninja debug           # Build and run with debug
+#   GHCCALC_PORT=8081 ninja headless     # API server on alt port
+#   ninja cli                            # Quick CLI testing

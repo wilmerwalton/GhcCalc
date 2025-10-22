@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🧮 TI-84 SymPy REPL Calculator</title>
+    
+    <!-- MathJax for LaTeX rendering (same as Jupyter) -->
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']]
+            }
+        };
+    </script>
+    
+    <style>
+        /* TI-84 Plus CE Authentic Styling */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+        }
+        
+        .calculator-container {
+            max-width: 500px;
+            margin: 0 auto;
+            background: #2c3e50;
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.3);
+            border: 3px solid #34495e;
+        }
+        
+        .calculator-header {
+            text-align: center;
+            color: white;
+            margin-bottom: 15px;
+        }
+        
+        .calculator-screen {
+            background: #1a1a2e;
+            border: 2px inset #34495e;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+            min-height: 120px;
+            color: #00ff00;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+        }
+        
+        .display-input {
+            width: 100%;
+            background: transparent;
+            border: none;
+            color: #00ff00;
+            font-family: inherit;
+            font-size: inherit;
+            outline: none;
+            resize: none;
+            min-height: 40px;
+        }
+        
+        .display-output {
+            border-top: 1px solid #333;
+            margin-top: 10px;
+            padding-top: 10px;
+            max-height: 150px;
+            overflow-y: auto;
+            color: #ffffff;
+        }
+        
+        .button-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+        
+        .calc-button {
+            padding: 12px 8px;
+            border: 2px outset #555;
+            border-radius: 6px;
+            background: linear-gradient(145deg, #666, #444);
+            color: white;
+            font-weight: bold;
+            font-size: 11px;
+            cursor: pointer;
+            transition: all 0.1s;
+            min-height: 45px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .calc-button:hover {
+            background: linear-gradient(145deg, #777, #555);
+            transform: translateY(-1px);
+        }
+        
+        .calc-button:active {
+            border: 2px inset #555;
+            transform: translateY(0);
+        }
+        
+        .btn-number {
+            background: linear-gradient(145deg, #7f8c8d, #5d6d7e);
+        }
+        
+        .btn-operator {
+            background: linear-gradient(145deg, #3498db, #2980b9);
+        }
+        
+        .btn-function {
+            background: linear-gradient(145deg, #f39c12, #d68910);
+            font-size: 10px;
+        }
+        
+        .btn-special {
+            background: linear-gradient(145deg, #e74c3c, #c0392b);
+        }
+        
+        .btn-wide {
+            grid-column: span 2;
+        }
+        
+        .history-panel {
+            background: rgba(0,0,0,0.3);
+            border-radius: 8px;
+            padding: 10px;
+            max-height: 200px;
+            overflow-y: auto;
+            color: white;
+            font-size: 12px;
+        }
+        
+        .session-info {
+            text-align: center;
+            color: #ecf0f1;
+            font-size: 11px;
+            margin-top: 10px;
+        }
+        
+        .repl-input {
+            width: 100%;
+            padding: 8px;
+            background: #34495e;
+            border: 1px solid #556b7d;
+            border-radius: 4px;
+            color: white;
+            font-family: 'Courier New', monospace;
+            margin-bottom: 10px;
+        }
+        
+        .execute-btn {
+            background: linear-gradient(145deg, #27ae60, #229954);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        
+        .error-message {
+            color: #e74c3c;
+            background: rgba(231, 76, 60, 0.1);
+            padding: 8px;
+            border-radius: 4px;
+            margin: 5px 0;
+        }
+        
+        .success-message {
+            color: #27ae60;
+            background: rgba(39, 174, 96, 0.1);
+            padding: 8px;
+            border-radius: 4px;
+            margin: 5px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="calculator-container">
+        <div class="calculator-header">
+            <h2>🧮 TI-84 SymPy REPL</h2>
+            <div>Complete Computer Algebra System</div>
+        </div>
+        
+        <!-- Calculator Screen -->
+        <div class="calculator-screen">
+            <textarea id="displayInput" class="display-input" 
+                      placeholder="Enter mathematical expressions..."
+                      rows="2"></textarea>
+            <div id="displayOutput" class="display-output"></div>
+        </div>
+        
+        <!-- TI-84 Button Layout -->
+        <div class="button-grid">
+            <!-- Row 1: Function buttons -->
+            <button class="calc-button btn-function" data-action="Y=">Y=</button>
+            <button class="calc-button btn-function" data-action="WINDOW">WINDOW</button>
+            <button class="calc-button btn-function" data-action="ZOOM">ZOOM</button>
+            <button class="calc-button btn-function" data-action="TRACE">TRACE</button>
+            <button class="calc-button btn-function" data-action="GRAPH">GRAPH</button>
+            
+            <!-- Row 2: Mode and control -->
+            <button class="calc-button btn-special" data-action="2ND">2ND</button>
+            <button class="calc-button btn-function" data-action="MODE">MODE</button>
+            <button class="calc-button btn-special" data-action="DEL">DEL</button>
+            <button class="calc-button btn-special" data-action="ALPHA">ALPHA</button>
+            <button class="calc-button btn-function" data-action="X,T,θ,n" data-input="x">X,T,θ,n</button>
+            
+            <!-- Row 3: Math functions -->
+            <button class="calc-button btn-function" data-action="MATH">MATH</button>
+            <button class="calc-button btn-function" data-action="APPS">APPS</button>
+            <button class="calc-button btn-function" data-action="PRGM">PRGM</button>
+            <button class="calc-button btn-function" data-action="VARS">VARS</button>
+            <button class="calc-button btn-special" data-action="CLEAR">CLEAR</button>
+            
+            <!-- Row 4: Advanced functions -->
+            <button class="calc-button btn-operator" data-input="**" data-display="^">x^y</button>
+            <button class="calc-button btn-function" data-input="sin(" data-display="sin(">sin</button>
+            <button class="calc-button btn-function" data-input="cos(" data-display="cos(">cos</button>
+            <button class="calc-button btn-function" data-input="tan(" data-display="tan(">tan</button>
+            <button class="calc-button btn-function" data-input="log(" data-display="ln(">ln</button>
+            
+            <!-- Row 5: More functions -->
+            <button class="calc-button btn-operator" data-input="**2" data-display="²">x²</button>
+            <button class="calc-button btn-number" data-input="(">(</button>
+            <button class="calc-button btn-number" data-input=")">)</button>
+            <button class="calc-button btn-operator" data-input="/" data-display="÷">÷</button>
+            <button class="calc-button btn-function" data-input="log10(" data-display="log(">log</button>
+            
+            <!-- Row 6: Numbers 7-9 -->
+            <button class="calc-button btn-number" data-input="7">7</button>
+            <button class="calc-button btn-number" data-input="8">8</button>
+            <button class="calc-button btn-number" data-input="9">9</button>
+            <button class="calc-button btn-operator" data-input="*" data-display="×">×</button>
+            <button class="calc-button btn-function" data-input="sqrt(" data-display="√(">√</button>
+            
+            <!-- Row 7: Numbers 4-6 -->
+            <button class="calc-button btn-number" data-input="4">4</button>
+            <button class="calc-button btn-number" data-input="5">5</button>
+            <button class="calc-button btn-number" data-input="6">6</button>
+            <button class="calc-button btn-operator" data-input="-">-</button>
+            <button class="calc-button btn-operator" data-input="**(-1)" data-display="⁻¹">x⁻¹</button>
+            
+            <!-- Row 8: Numbers 1-3 -->
+            <button class="calc-button btn-number" data-input="1">1</button>
+            <button class="calc-button btn-number" data-input="2">2</button>
+            <button class="calc-button btn-number" data-input="3">3</button>
+            <button class="calc-button btn-operator" data-input="+">+</button>
+            <button class="calc-button btn-function" data-input="pi" data-display="π">π</button>
+            
+            <!-- Row 9: Zero and controls -->
+            <button class="calc-button btn-number btn-wide" data-input="0">0</button>
+            <button class="calc-button btn-number" data-input=".">.</button>
+            <button class="calc-button btn-operator" data-input="(-" data-display="(-)">(-)</button>
+            <button class="calc-button btn-special" data-action="ENTER">ENTER</button>
+        </div>
+        
+        <!-- Advanced SymPy Functions -->
+        <div class="button-grid">
+            <button class="calc-button btn-function" data-sympy="factor">factor</button>
+            <button class="calc-button btn-function" data-sympy="expand">expand</button>
+            <button class="calc-button btn-function" data-sympy="solve">solve</button>
+            <button class="calc-button btn-function" data-sympy="diff">diff</button>
+            <button class="calc-button btn-function" data-sympy="integrate">integrate</button>
+        </div>
+        
+        <!-- REPL Interface -->
+        <div style="margin-top: 20px;">
+            <h4 style="color: white; margin-bottom: 10px;">🐍 SymPy REPL Commands:</h4>
+            <input type="text" id="replInput" class="repl-input" 
+                   placeholder="Enter SymPy commands (e.g., factor(x**2 + 3*x + 2))">
+            <button id="executeBtn" class="execute-btn">Execute</button>
+        </div>
+        
+        <!-- History Panel -->
+        <div style="margin-top: 15px;">
+            <h4 style="color: white; margin-bottom: 10px;">📜 Calculation History:</h4>
+            <div id="historyPanel" class="history-panel"></div>
+        </div>
+        
+        <!-- Session Info -->
+        <div id="sessionInfo" class="session-info">
+            Initializing session...
+        </div>
+    </div>
+
+    <script>
+        // TI-84 SymPy REPL Calculator Implementation
+        class TI84SymPyCalculator {
+            constructor() {
+                this.sessionId = null;
+                this.history = [];
+                this.displayInput = document.getElementById('displayInput');
+                this.displayOutput = document.getElementById('displayOutput');
+                this.historyPanel = document.getElementById('historyPanel');
+                this.sessionInfo = document.getElementById('sessionInfo');
+                this.replInput = document.getElementById('replInput');
+                
+                this.initializeSession();
+                this.setupEventListeners();
+            }
+            
+            async initializeSession() {
+                try {
+                    const response = await fetch('/api/sympy/session/new', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' }
+                    });
+                    
+                    const data = await response.json();
+                    this.sessionId = data.session_id;
+                    this.updateSessionInfo(`Session: ${this.sessionId.substring(0, 8)}... | Created: ${data.created}`);
+                    this.addToHistory('✅ SymPy REPL session initialized', 'success');
+                } catch (error) {
+                    this.updateSessionInfo('❌ Failed to initialize session');
+                    this.addToHistory(`❌ Session initialization failed: ${error.message}`, 'error');
+                }
+            }
+            
+            setupEventListeners() {
+                // Button click handlers
+                document.querySelectorAll('.calc-button').forEach(button => {
+                    button.addEventListener('click', (e) => this.handleButtonClick(e));
+                });
+                
+                // REPL input handlers
+                document.getElementById('executeBtn').addEventListener('click', () => {
+                    this.executeREPLCommand();
+                });
+                
+                this.replInput.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') {
+                        this.executeREPLCommand();
+                    }
+                });
+                
+                // Display input enter key
+                this.displayInput.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        this.evaluateExpression();
+                    }
+                });
+            }
+            
+            handleButtonClick(event) {
+                const button = event.target;
+                const action = button.dataset.action;
+                const input = button.dataset.input;
+                const display = button.dataset.display;
+                const sympy = button.dataset.sympy;
+                
+                if (action) {
+                    this.handleAction(action);
+                } else if (input) {
+                    this.addToDisplay(input, display);
+                } else if (sympy) {
+                    this.handleSymPyFunction(sympy);
+                }
+            }
+            
+            handleAction(action) {
+                switch (action) {
+                    case 'CLEAR':
+                        this.clearDisplay();
+                        break;
+                    case 'DEL':
+                        this.deleteLastCharacter();
+                        break;
+                    case 'ENTER':
+                        this.evaluateExpression();
+                        break;
+                    case 'MATH':
+                        this.showMathMenu();
+                        break;
+                    default:
+                        this.addToHistory(`Function ${action} not yet implemented`, 'info');
+                }
+            }
+            
+            addToDisplay(input, display = null) {
+                const currentValue = this.displayInput.value;
+                const cursorPosition = this.displayInput.selectionStart;
+                
+                const newValue = currentValue.slice(0, cursorPosition) + input + currentValue.slice(cursorPosition);
+                this.displayInput.value = newValue;
+                this.displayInput.selectionStart = this.displayInput.selectionEnd = cursorPosition + input.length;
+                this.displayInput.focus();
+            }
+            
+            handleSymPyFunction(funcName) {
+                const currentExpr = this.displayInput.value.trim();
+                if (currentExpr) {
+                    const wrappedExpr = `${funcName}(${currentExpr})`;
+                    this.displayInput.value = wrappedExpr;
+                } else {
+                    this.addToDisplay(`${funcName}(`);
+                }
+            }
+            
+            clearDisplay() {
+                this.displayInput.value = '';
+                this.displayOutput.innerHTML = '';
+            }
+            
+            deleteLastCharacter() {
+                const currentValue = this.displayInput.value;
+                this.displayInput.value = currentValue.slice(0, -1);
+            }
+            
+            async evaluateExpression() {
+                const expression = this.displayInput.value.trim();
+                if (!expression) return;
+                
+                this.addToHistory(`🔸 ${expression}`, 'input');
+                
+                try {
+                    const response = await fetch('/api/sympy/eval', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            code: expression,
+                            session_id: this.sessionId,
+                            output_format: 'latex'
+                        })
+                    });
+                    
+                    const result = await response.json();
+                    this.displayResult(result);
+                    
+                } catch (error) {
+                    this.displayError(`Network error: ${error.message}`);
+                }
+            }
+            
+            async executeREPLCommand() {
+                const command = this.replInput.value.trim();
+                if (!command) return;
+                
+                this.addToHistory(`>>> ${command}`, 'repl');
+                
+                try {
+                    const response = await fetch('/api/sympy/eval', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            code: command,
+                            session_id: this.sessionId,
+                            output_format: 'latex'
+                        })
+                    });
+                    
+                    const result = await response.json();
+                    this.displayResult(result, true);
+                    this.replInput.value = '';
+                    
+                } catch (error) {
+                    this.displayError(`REPL error: ${error.message}`);
+                }
+            }
+            
+            displayResult(result, isREPL = false) {
+                if (result.success) {
+                    const resultText = result.result || 'Computed successfully';
+                    
+                    // Display in main output
+                    this.displayOutput.innerHTML = `
+                        <div class="success-message">
+                            <strong>Result:</strong> ${resultText}
+                        </div>
+                    `;
+                    
+                    // Render LaTeX if available
+                    if (result.latex) {
+                        const latexDiv = document.createElement('div');
+                        latexDiv.innerHTML = `$$${result.latex}$$`;
+                        this.displayOutput.appendChild(latexDiv);
+                        
+                        // Re-render MathJax
+                        if (window.MathJax) {
+                            MathJax.typesetPromise([latexDiv]);
+                        }
+                    }
+                    
+                    // Add to history
+                    const prefix = isREPL ? '📊' : '✅';
+                    this.addToHistory(`${prefix} ${resultText}`, 'success');
+                    
+                } else {
+                    const errorMsg = result.error || 'Unknown error occurred';
+                    this.displayError(errorMsg);
+                }
+            }
+            
+            displayError(errorMsg) {
+                this.displayOutput.innerHTML = `
+                    <div class="error-message">
+                        <strong>Error:</strong> ${errorMsg}
+                    </div>
+                `;
+                this.addToHistory(`❌ ${errorMsg}`, 'error');
+            }
+            
+            addToHistory(message, type = 'info') {
+                const timestamp = new Date().toLocaleTimeString();
+                this.history.push({ message, type, timestamp });
+                
+                const historyItem = document.createElement('div');
+                historyItem.style.marginBottom = '5px';
+                historyItem.style.padding = '3px';
+                historyItem.style.borderRadius = '3px';
+                
+                switch (type) {
+                    case 'success':
+                        historyItem.style.backgroundColor = 'rgba(39, 174, 96, 0.2)';
+                        break;
+                    case 'error':
+                        historyItem.style.backgroundColor = 'rgba(231, 76, 60, 0.2)';
+                        break;
+                    case 'repl':
+                        historyItem.style.backgroundColor = 'rgba(52, 152, 219, 0.2)';
+                        break;
+                    case 'input':
+                        historyItem.style.backgroundColor = 'rgba(241, 196, 15, 0.2)';
+                        break;
+                }
+                
+                historyItem.innerHTML = `<small>${timestamp}</small> ${message}`;
+                this.historyPanel.appendChild(historyItem);
+                this.historyPanel.scrollTop = this.historyPanel.scrollHeight;
+                
+                // Keep only last 20 entries
+                if (this.historyPanel.children.length > 20) {
+                    this.historyPanel.removeChild(this.historyPanel.firstChild);
+                }
+            }
+            
+            updateSessionInfo(info) {
+                this.sessionInfo.textContent = info;
+            }
+            
+            showMathMenu() {
+                this.addToHistory('📚 Available functions: factor, expand, solve, diff, integrate, limit, series, Matrix', 'info');
+            }
+        }
+        
+        // Initialize calculator when page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            window.calculator = new TI84SymPyCalculator();
+            console.log('🧮 TI-84 SymPy REPL Calculator initialized');
+        });
+        
+        // Add some helpful shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.ctrlKey || e.metaKey) {
+                switch (e.key) {
+                    case 'Enter':
+                        e.preventDefault();
+                        if (document.activeElement === window.calculator.replInput) {
+                            window.calculator.executeREPLCommand();
+                        } else {
+                            window.calculator.evaluateExpression();
+                        }
+                        break;
+                    case 'l':
+                        e.preventDefault();
+                        window.calculator.clearDisplay();
+                        break;
+                }
+            }
+        });
+    </script>
+</body>
+</html>
