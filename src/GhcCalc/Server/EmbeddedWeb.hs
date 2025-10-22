@@ -18,8 +18,10 @@ NO SEPARATE SERVER PROCESSES - everything runs in one Haskell executable.
 
 module GhcCalc.Server.EmbeddedWeb (
     launchSingleProcessCalculator,
-    EmbeddedServerConfig(..),
-    defaultEmbeddedConfig
+    defaultEmbeddedConfig,
+    SessionState(..),
+    executeSymPyCode,
+    EmbeddedServerConfig(..)
 ) where
 
 -- Standard library imports
@@ -35,6 +37,7 @@ import qualified Network.Wai as Wai
 import qualified Network.Wai.Handler.Warp as Warp
 import qualified Network.HTTP.Types as HTTP
 
+
 -- Text and ByteString handling  
 import qualified Data.Text as T
 import qualified Data.Text.Encoding as T
@@ -43,7 +46,9 @@ import qualified Data.ByteString.Lazy as L
 -- Internal modules
 import qualified GhcCalc.CAS.Core as CAS
 import qualified GhcCalc.Parser.TextbookMath as Parser
+import GhcCalc.Server.Types
 import qualified GhcCalc.Server.TI84AuthenticLayout as TI84
+import qualified GhcCalc.Server.WebSocket
 import GhcCalc.Core.Types (MathematicalExpression)
 import Data.Scientific (Scientific)
 
@@ -51,7 +56,7 @@ import Data.Scientific (Scientific)
 import System.Process (createProcess, proc, CreateProcess(..), StdStream(..), ProcessHandle, waitForProcess, readProcess)
 import Control.Concurrent (forkIO, threadDelay, killThread)
 import Control.Concurrent.MVar
-import Control.Concurrent.STM (STM, TVar, newTVarIO, readTVarIO, readTVar, writeTVar, atomically)
+import Control.Concurrent.STM (newTVarIO, readTVarIO, readTVar, writeTVar, atomically)
 import Control.Monad (forever)
 import Control.Exception (SomeException)
 import System.IO (hPutStrLn, stderr, hFlush)
@@ -72,77 +77,10 @@ type ExpressionText = Text
 type JsonResponse = L.ByteString
 
 -- SymPy REPL Session Management Types
-type SessionId = Text
-type VariableName = Text
-type VariableValue = Text
 
-data CalculationEntry = CalculationEntry
-    { calcExpression :: Text
-    , calcResult :: Text
-    , calcLatex :: Maybe Text
-    , calcTimestamp :: Text
-    } deriving (Show, Eq)
+-- Note: SessionState, SessionId, SessionStore, CalculationEntry now imported from GhcCalc.Server.Types
 
-instance Aeson.ToJSON CalculationEntry where
-    toJSON (CalculationEntry expr result latex timestamp) = Aeson.object
-        [ "expression" .= expr
-        , "result" .= result
-        , "latex" .= latex
-        , "timestamp" .= timestamp
-        ]
-
-data SessionState = SessionState
-    { sessionVariables :: Map.Map VariableName VariableValue
-    , sessionHistory :: [CalculationEntry]
-    , sessionMode :: Text  -- "degree", "radian", etc.
-    , sessionCreated :: Text
-    } deriving (Show, Eq)
-
-type SessionStore = TVar (Map.Map SessionId SessionState)
-
--- SymPy API Request/Response types
-data SymPyRequest = SymPyRequest
-    { sympyCode :: Text
-    , sympySessionId :: Maybe SessionId
-    , sympyOutputFormat :: Maybe Text  -- "latex", "unicode", "plain"
-    } deriving (Show, Eq)
-
-instance Aeson.FromJSON SymPyRequest where
-    parseJSON = Aeson.withObject "SymPyRequest" $ \o -> SymPyRequest
-        <$> o Aeson..: "code"
-        <*> o Aeson..:? "session_id"
-        <*> o Aeson..:? "output_format"
-
-data SymPyResponse = SymPyResponse
-    { sympySuccess :: Bool
-    , sympyResult :: Maybe Text
-    , sympyLatex :: Maybe Text
-    , sympyOutput :: Maybe Text
-    , sympyError :: Maybe Text
-    , sympyResponseSessionId :: SessionId
-    } deriving (Show, Eq)
-
-instance Aeson.ToJSON SymPyResponse where
-    toJSON (SymPyResponse success result latex output err sessionId) = Aeson.object
-        [ "success" .= success
-        , "result" .= result
-        , "latex" .= latex
-        , "output" .= output
-        , "error" .= err
-        , "session_id" .= sessionId
-        ]
-
--- Configuration for our embedded server
-data EmbeddedServerConfig = EmbeddedServerConfig {
-    serverPort :: Int,
-    serverTitle :: Text,
-    enableSymbolic :: Bool,
-    enableDebug :: Bool,
-    autoLaunchBrowser :: Bool,
-    calculatorWidth :: Int,
-    calculatorHeight :: Int,
-    sessionStore :: SessionStore  -- STM-based session management
-}
+-- Note: SymPy types and EmbeddedServerConfig now imported from GhcCalc.Server.Types
 
 -- Execution tracing for debugging and testing
 logTrace :: String -> IO ()
@@ -186,7 +124,13 @@ defaultEmbeddedConfig = do
     
     return EmbeddedServerConfig {
         serverPort = port,
+        serverHost = "localhost",
         serverTitle = T.pack title,
+        serverDebugMode = debug,
+        serverLogLevel = "info",
+        serverStaticPath = "static",
+        serverPythonPath = "python3",
+        serverEnableTracing = debug,
         enableSymbolic = symbolic,
         enableDebug = debug,
         autoLaunchBrowser = autoLaunch,
@@ -258,9 +202,13 @@ launchSingleProcessCalculator config = do
             logTrace "launchSingleProcessCalculator: Entering wait forever loop"
             forever $ threadDelay 1000000  -- 1 second delay, repeat forever
 
--- WAI Application - handles all web requests in Haskell
+-- WAI Application with WebSocket support - handles all web requests in Haskell
 calculatorApp :: EmbeddedServerConfig -> Wai.Application
-calculatorApp config req respond = do
+calculatorApp config = GhcCalc.Server.WebSocket.integrateWebSocket config (mainApp config)
+
+-- Main application handler (with WebSocket integration)
+mainApp :: EmbeddedServerConfig -> Wai.Application
+mainApp config req respond = do
     let path = Wai.pathInfo req
         method = Wai.requestMethod req
         url = "http://localhost:" ++ show (serverPort config) ++ "/" ++ T.unpack (T.intercalate "/" path)
@@ -295,12 +243,12 @@ calculatorApp config req respond = do
         ("POST", ["api", "sympy", "session", "new"]) -> do
             logTrace "calculatorApp: Handling POST /api/sympy/session/new"
             handleNewSession config req respond
-        ("GET", ["api", "sympy", "session", sessionId, "state"]) -> do
-            logTrace $ "calculatorApp: Handling GET /api/sympy/session/" ++ T.unpack sessionId ++ "/state"
-            handleGetSessionState config sessionId req respond
-        ("POST", ["api", "sympy", "session", sessionId, "reset"]) -> do
-            logTrace $ "calculatorApp: Handling POST /api/sympy/session/" ++ T.unpack sessionId ++ "/reset"
-            handleResetSession config sessionId req respond
+        ("GET", ["api", "sympy", "session", sessId, "state"]) -> do
+            logTrace $ "calculatorApp: Handling GET /api/sympy/session/" ++ T.unpack sessId ++ "/state"
+            handleGetSessionState config sessId req respond
+        ("POST", ["api", "sympy", "session", sessId, "reset"]) -> do
+            logTrace $ "calculatorApp: Handling POST /api/sympy/session/" ++ T.unpack sessId ++ "/reset"
+            handleResetSession config sessId req respond
         _ -> do
             logTrace $ "calculatorApp: 404 Not Found for: " ++ show method ++ " " ++ show path
             putStrLn $ "❌ 404: " ++ show method ++ " " ++ show path
@@ -609,7 +557,7 @@ handleSymPyEval config req respond = do
     case Aeson.eitherDecode bodyBytes of
         Left err -> do
             logError $ "handleSymPyEval: JSON decode error: " ++ err
-            respond $ jsonResponse $ L8.pack $ show $ SymPyResponse False Nothing Nothing Nothing (Just $ T.pack err) ""
+            respond $ jsonResponse $ L8.pack $ show $ SymPyResponse False Nothing (Just $ T.pack err) Nothing Nothing Nothing
         Right sympyReq -> do
             logTrace $ "handleSymPyEval: Processing: " ++ T.unpack (sympyCode sympyReq)
             result <- executeSymPyCode config sympyReq
@@ -618,32 +566,32 @@ handleSymPyEval config req respond = do
 -- | Create a new SymPy session
 handleNewSession :: EmbeddedServerConfig -> RequestHandler  
 handleNewSession config _req respond = do
-    sessionId <- T.pack . UUID.toString <$> UUID.nextRandom
+    newSessionId <- T.pack . UUID.toString <$> UUID.nextRandom
     timestamp <- T.pack . formatTime defaultTimeLocale "%Y-%m-%d %H:%M:%S" <$> getCurrentTime
     
     let initialState = SessionState Map.empty [] "degree" timestamp
     atomically $ do
         sessions <- readTVar (sessionStore config)
-        writeTVar (sessionStore config) (Map.insert sessionId initialState sessions)
+        writeTVar (sessionStore config) (Map.insert newSessionId initialState sessions)
     
-    let response = Aeson.object ["session_id" .= sessionId, "created" .= timestamp]
-    logTrace $ "handleNewSession: Created session " ++ T.unpack sessionId
+    let response = Aeson.object ["session_id" .= newSessionId, "created" .= timestamp]
+    logTrace $ "handleNewSession: Created session " ++ T.unpack newSessionId
     respond $ jsonResponse $ Aeson.encode response
 
 -- | Get session state
 handleGetSessionState :: EmbeddedServerConfig -> SessionId -> RequestHandler
-handleGetSessionState config sessionId _req respond = do
+handleGetSessionState config sessIdParam _req respond = do
     sessions <- readTVarIO (sessionStore config)
-    case Map.lookup sessionId sessions of
+    case Map.lookup sessIdParam sessions of
         Nothing -> do
-            let error_msg = "Session not found: " ++ T.unpack sessionId
+            let error_msg = "Session not found: " ++ T.unpack sessIdParam
             logError $ "handleGetSessionState: " ++ error_msg
             respond $ Wai.responseLBS HTTP.status404 [("Content-Type", "application/json")] 
                 $ Aeson.encode $ Aeson.object ["error" .= error_msg]
         Just state -> do
-            logTrace $ "handleGetSessionState: Retrieved state for session " ++ T.unpack sessionId
+            logTrace $ "handleGetSessionState: Retrieved state for session " ++ T.unpack sessIdParam
             let response = Aeson.object 
-                    [ "session_id" .= sessionId
+                    [ "session_id" .= sessIdParam
                     , "variables" .= sessionVariables state  
                     , "history" .= sessionHistory state
                     , "mode" .= sessionMode state
@@ -653,39 +601,39 @@ handleGetSessionState config sessionId _req respond = do
 
 -- | Reset session state  
 handleResetSession :: EmbeddedServerConfig -> SessionId -> RequestHandler
-handleResetSession config sessionId _req respond = do
+handleResetSession config sessIdParam _req respond = do
     timestamp <- T.pack . formatTime defaultTimeLocale "%Y-%m-%d %H:%M:%S" <$> getCurrentTime
     let clearedState = SessionState Map.empty [] "degree" timestamp
     
     sessions <- readTVarIO (sessionStore config)
-    case Map.lookup sessionId sessions of
+    case Map.lookup sessIdParam sessions of
         Nothing -> do
-            let error_msg = "Session not found: " ++ T.unpack sessionId
+            let error_msg = "Session not found: " ++ T.unpack sessIdParam
             logError $ "handleResetSession: " ++ error_msg  
             respond $ Wai.responseLBS HTTP.status404 [("Content-Type", "application/json")]
                 $ Aeson.encode $ Aeson.object ["error" .= error_msg]
         Just _ -> do
             atomically $ do
                 currentSessions <- readTVar (sessionStore config)
-                writeTVar (sessionStore config) (Map.insert sessionId clearedState currentSessions)
+                writeTVar (sessionStore config) (Map.insert sessIdParam clearedState currentSessions)
             
-            logTrace $ "handleResetSession: Reset session " ++ T.unpack sessionId
-            let response = Aeson.object ["session_id" .= sessionId, "reset" .= True, "timestamp" .= timestamp]
+            logTrace $ "handleResetSession: Reset session " ++ T.unpack sessIdParam
+            let response = Aeson.object ["session_id" .= sessIdParam, "reset" .= True, "timestamp" .= timestamp]
             respond $ jsonResponse $ Aeson.encode response
 
 -- | Execute SymPy code via inline Python interpreter
 executeSymPyCode :: EmbeddedServerConfig -> SymPyRequest -> IO SymPyResponse
 executeSymPyCode config sympyReq = do
     let code = sympyCode sympyReq
-        sessionId = maybe "" id (sympySessionId sympyReq)
-        outputFormat = maybe "latex" id (sympyOutputFormat sympyReq)
+        reqSessionId = maybe "" id (sympySessionId sympyReq)
+        outputFormat = sympyOutputFormat sympyReq
     
-    logTrace $ "executeSymPyCode: Executing code for session " ++ T.unpack sessionId
+    logTrace $ "executeSymPyCode: Executing code for session " ++ T.unpack reqSessionId
     
     -- Generate actual session ID if not provided
-    actualSessionId <- if T.null sessionId
+    actualSessionId <- if T.null reqSessionId
         then T.pack . UUID.toString <$> UUID.nextRandom  
-        else return sessionId
+        else return reqSessionId
     
     -- Create Python script for SymPy execution
     let pythonScript = generateSymPyScript code outputFormat
@@ -697,11 +645,11 @@ executeSymPyCode config sympyReq = do
     timestamp <- T.pack . formatTime defaultTimeLocale "%H:%M:%S" <$> getCurrentTime
     updateSessionHistory config actualSessionId code result timestamp
     
-    return result { sympyResponseSessionId = actualSessionId }
+    return result { sympySessionInfo = Just actualSessionId }
 
 -- | Generate Python script for SymPy execution
 generateSymPyScript :: Text -> Text -> Text  
-generateSymPyScript code outputFormat = T.unlines
+generateSymPyScript code _outputFormat = T.unlines
     [ "import sympy as sp"
     , "from sympy import *"
     , "import sys"
@@ -744,7 +692,7 @@ executePythonScript script = do
         Left (ex :: SomeException) -> do
             let errorMsg = "Python execution failed: " ++ show ex
             logError $ "executePythonScript: " ++ errorMsg
-            return $ SymPyResponse False Nothing Nothing Nothing (Just $ T.pack errorMsg) ""
+            return $ SymPyResponse False Nothing (Just $ T.pack errorMsg) Nothing Nothing Nothing
             
         Right output -> do
             logTrace $ "executePythonScript: Python output: " ++ take 200 output
@@ -766,23 +714,23 @@ parsePythonOutput output =
         latex = extractValue "LATEX:"  
         errorMsg = extractValue "ERROR:"
         
-    in SymPyResponse success result latex (Just output) errorMsg ""
+    in SymPyResponse success result errorMsg latex (Just output) Nothing
 
 -- | Update session history with calculation result
 updateSessionHistory :: EmbeddedServerConfig -> SessionId -> Text -> SymPyResponse -> Text -> IO ()
-updateSessionHistory config sessionId code result timestamp = do
+updateSessionHistory config sessId code result timestamp = do
     let entry = CalculationEntry code (maybe "" id (sympyResult result)) (sympyLatex result) timestamp
     
     atomically $ do
         sessions <- readTVar (sessionStore config)
-        case Map.lookup sessionId sessions of
+        case Map.lookup sessId sessions of
             Nothing -> do
                 -- Create new session if it doesn't exist
                 let newState = SessionState Map.empty [entry] "degree" timestamp
-                writeTVar (sessionStore config) (Map.insert sessionId newState sessions)
+                writeTVar (sessionStore config) (Map.insert sessId newState sessions)
             Just state -> do
                 let updatedState = state { sessionHistory = entry : sessionHistory state }
-                writeTVar (sessionStore config) (Map.insert sessionId updatedState sessions)
+                writeTVar (sessionStore config) (Map.insert sessId updatedState sessions)
 
 
 

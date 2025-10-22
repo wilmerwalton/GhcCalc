@@ -25,12 +25,9 @@ module GhcCalc.Parser.TextbookMath (
 ) where
 
 import GhcCalc.Core.Types
-import GhcCalc.Core.Expression
 import Text.Parsec
 import Text.Parsec.String (Parser)
-import qualified Text.Parsec.Token as Token
-import Data.Scientific (Scientific, fromFloatDigits)
-import Data.Text (Text)
+import Data.Scientific (fromFloatDigits)
 import qualified Data.Text as Text
 
 -- | Parse mathematical expressions from textbook notation
@@ -68,6 +65,7 @@ additionParser = do
   where
     buildBinaryOp left ('+', right) = BinaryOperation Addition left right
     buildBinaryOp left ('-', right) = BinaryOperation Subtraction left right
+    buildBinaryOp _ (op, _) = error $ "Unexpected operator in addition/subtraction: " ++ [op]
 
 -- | Parse multiplication and division
 multiplicationParser :: Parser MathematicalExpression
@@ -83,6 +81,7 @@ multiplicationParser = do
   where
     buildBinaryOp left ('*', right) = BinaryOperation Multiplication left right
     buildBinaryOp left ('/', right) = BinaryOperation Division left right
+    buildBinaryOp _ (op, _) = error $ "Unexpected operator in multiplication/division: " ++ [op]
 
 -- | Parse exponentiation (highest precedence)
 exponentiationParser :: Parser MathematicalExpression
@@ -90,10 +89,10 @@ exponentiationParser = do
     base <- primaryParser
     option base $ do
         spaces
-        char '^'
+        _ <- char '^'
         spaces
-        exponent <- exponentiationParser  -- Right associative
-        return $ BinaryOperation Exponentiation base exponent
+        expo <- exponentiationParser  -- Right associative
+        return $ BinaryOperation Exponentiation base expo
 
 -- | Parse primary expressions (numbers, variables, parentheses)
 primaryParser :: Parser MathematicalExpression
@@ -111,7 +110,7 @@ numberParser :: Parser MathematicalExpression
 numberParser = do
     digits <- many1 digit
     decimal <- option "" $ do
-        char '.'
+        _ <- char '.'
         fractional <- many1 digit
         return ('.' : fractional)
     let numberString = digits ++ decimal
@@ -134,11 +133,11 @@ parseFunction = functionParser
 functionParser :: Parser MathematicalExpression
 functionParser = do
     funcName <- many1 letter
-    char '('
+    _ <- char '('
     spaces
     args <- argumentListParser
     spaces
-    char ')'
+    _ <- char ')'
     return $ FunctionCall (Text.pack funcName) args
 
 -- | Parse function argument lists
@@ -147,7 +146,7 @@ argumentListParser = do
     first <- expressionParser
     rest <- many $ do
         spaces
-        char ','
+        _ <- char ','
         spaces
         expressionParser
     return (first : rest)
@@ -155,11 +154,11 @@ argumentListParser = do
 -- | Parse parenthesized expressions
 parenthesesParser :: Parser MathematicalExpression
 parenthesesParser = do
-    char '('
+    _ <- char '('
     spaces
     expr <- expressionParser
     spaces
-    char ')'
+    _ <- char ')'
     return expr
 
 -- | Simple parseExpression wrapper for compatibility with embedded web server

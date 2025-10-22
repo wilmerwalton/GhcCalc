@@ -18,12 +18,10 @@ module Main (main) where
 
 import System.Environment (getArgs)
 import Control.Monad (when)
-import Data.Maybe (fromMaybe)
 
 -- Our single-process pure Haskell architecture
 import qualified GhcCalc.Server.EmbeddedWeb as Web
 import qualified GhcCalc.Haskell.Symbolic as Symbolic
-import qualified GhcCalc.Config.Environment as Config
 
 main :: IO ()
 main = do

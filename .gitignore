@@ -128,4 +128,5 @@ criterion/
 
 # Local testing
 test_output/
-test_logs/
+test_logs/.ninja_lock
+junk

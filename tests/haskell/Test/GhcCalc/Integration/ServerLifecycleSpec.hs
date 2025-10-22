@@ -19,7 +19,6 @@ This addresses the missing test coverage for server infrastructure.
 module Test.GhcCalc.Integration.ServerLifecycleSpec (spec) where
 
 import Test.Hspec
-import Test.QuickCheck
 
 import Network.HTTP.Simple
 import Network.HTTP.Types.Status
@@ -27,20 +26,13 @@ import Network.Socket (PortNumber)
 -- import Network.Socket.Free (getFreePort)  -- Not available, using alternative
 import Data.ByteString.Lazy (ByteString)
 import qualified Data.ByteString.Lazy.Char8 as L8
-import qualified Data.Text as T
-import qualified Data.Text.Encoding as T
-import qualified Data.ByteString.Lazy.Char8 as L8
-import Control.Exception (try, SomeException, catch, bracket)
+import Control.Exception (try, SomeException, bracket)
 import System.Process 
 import System.Timeout (timeout)
 import Control.Concurrent (threadDelay, forkIO, killThread)
 import Control.Concurrent.MVar
-import System.IO (hClose, hFlush, Handle)
-import System.Directory (doesFileExist)
-import System.Exit (ExitCode(..))
-import Network.HTTP.Simple
-import Network.Socket (PortNumber)
-import Network.HTTP.Types (status200, status404, status500)
+import System.IO (hClose, Handle)
+
 
 -- Simple free port finder as alternative to Network.Socket.Free
 getFreePort :: IO PortNumber
@@ -155,9 +147,9 @@ spec = describe "GhcCalc.Integration.ServerLifecycle" $ do
                     $ setRequestBodyLBS requestBody
                     $ request'
         
-        result <- try $ httpLBS request
+        result <- try $ httpLBS request :: IO (Either SomeException (Response ByteString))
         case result of
-          Left err -> expectationFailure $ "POST request failed: " ++ show err
+          Left err -> expectationFailure $ "POST request failed: " ++ show (err :: SomeException)
           Right response -> do
             -- Should at least not crash (could be 404 if endpoint not implemented)
             getResponseStatus response `shouldSatisfy` (\s -> s /= status500)
@@ -180,7 +172,7 @@ spec = describe "GhcCalc.Integration.ServerLifecycle" $ do
         getResponseStatus response1 `shouldBe` status200
         
         -- Simulate connection issues by making requests with very short timeouts
-        _ <- try $ do
+        (_ :: Either SomeException (Response ByteString)) <- try $ do
           request <- parseRequest url
           httpLBS request
         
@@ -194,7 +186,7 @@ spec = describe "GhcCalc.Integration.ServerLifecycle" $ do
         let url = serverUrl $ serverConfig serverHandle
         
         -- Launch 10 concurrent requests
-        resultMVars <- mapM (\_ -> newEmptyMVar) [1..10]
+        resultMVars <- mapM (\_ -> newEmptyMVar) ([1..10] :: [Int])
         threadIds <- mapM (\mvar -> forkIO $ do
           result <- try $ httpLBS =<< parseRequest url
           putMVar mvar result
@@ -217,7 +209,7 @@ spec = describe "GhcCalc.Integration.ServerLifecycle" $ do
       serverHandle <- startTestServer defaultServerConfig
       
       -- Verify server is running
-      response1 <- try $ httpLBS =<< parseRequest (serverUrl $ serverConfig serverHandle)
+      response1 <- try $ httpLBS =<< parseRequest (serverUrl $ serverConfig serverHandle) :: IO (Either SomeException (Response ByteString))
       response1 `shouldSatisfy` isRight
       
       -- Terminate server
@@ -225,7 +217,7 @@ spec = describe "GhcCalc.Integration.ServerLifecycle" $ do
       
       -- Verify server is no longer accepting connections
       threadDelay 1000000 -- 1 second for cleanup
-      response2 <- try $ httpLBS =<< parseRequest (serverUrl $ serverConfig serverHandle)
+      response2 <- try $ httpLBS =<< parseRequest (serverUrl $ serverConfig serverHandle) :: IO (Either SomeException (Response ByteString))
       response2 `shouldSatisfy` isLeft
 
     it "server releases port when terminated" $ do
@@ -254,11 +246,11 @@ spec = describe "GhcCalc.Integration.ServerLifecycle" $ do
   describe "🔧 Infrastructure Validation" $ do
     it "required server dependencies are available" $ do
       -- Check that cabal is available
-      cabalResult <- try $ readCreateProcess (shell "cabal --version") ""
+      cabalResult <- try $ readCreateProcess (shell "cabal --version") "" :: IO (Either SomeException String)
       cabalResult `shouldSatisfy` isRight
       
       -- Check that ghc is available  
-      ghcResult <- try $ readCreateProcess (shell "ghc --version") ""
+      ghcResult <- try $ readCreateProcess (shell "ghc --version") "" :: IO (Either SomeException String)
       ghcResult `shouldSatisfy` isRight
 
     it "server project builds successfully" $ do

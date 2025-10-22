@@ -89,14 +89,14 @@ evaluateExpression expr = case expr of
     BinaryOperation Multiplication left right -> evaluateExpression left * evaluateExpression right
     BinaryOperation Division left right -> evaluateExpression left / evaluateExpression right
     BinaryOperation Exponentiation left right -> 
-        let base = realToFrac $ evaluateExpression left
-            exp' = realToFrac $ evaluateExpression right
+        let base = realToFrac $ evaluateExpression left :: Double
+            exp' = realToFrac $ evaluateExpression right :: Double
         in fromFloatDigits (base ** exp')
-    FunctionCall "sin" [arg] -> fromFloatDigits $ sin (realToFrac $ evaluateExpression arg)
-    FunctionCall "cos" [arg] -> fromFloatDigits $ cos (realToFrac $ evaluateExpression arg)
-    FunctionCall "tan" [arg] -> fromFloatDigits $ tan (realToFrac $ evaluateExpression arg)
-    FunctionCall "log" [arg] -> fromFloatDigits $ log (realToFrac $ evaluateExpression arg)
-    FunctionCall "sqrt" [arg] -> fromFloatDigits $ sqrt (realToFrac $ evaluateExpression arg)
+    FunctionCall "sin" [arg] -> fromFloatDigits $ sin (realToFrac $ evaluateExpression arg :: Double)
+    FunctionCall "cos" [arg] -> fromFloatDigits $ cos (realToFrac $ evaluateExpression arg :: Double)
+    FunctionCall "tan" [arg] -> fromFloatDigits $ tan (realToFrac $ evaluateExpression arg :: Double)
+    FunctionCall "log" [arg] -> fromFloatDigits $ log (realToFrac $ evaluateExpression arg :: Double)
+    FunctionCall "sqrt" [arg] -> fromFloatDigits $ sqrt (realToFrac $ evaluateExpression arg :: Double)
     _ -> 0.0  -- Default for unsupported expressions
 
 -- | Convert expression to LaTeX representation

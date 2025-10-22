@@ -41,10 +41,9 @@ import Data.Aeson.KeyMap (lookup)
 import qualified Data.Aeson.KeyMap as KM
 import Control.Monad (void, forM_, when, forM)
 import Control.Monad.IO.Class (liftIO)
-import Control.Exception (try, SomeException, bracket)
-import Data.Time (getCurrentTime, diffUTCTime, NominalDiffTime)
-import Data.Scientific (Scientific, fromFloatDigits, toRealFloat)
-import Data.Maybe (isJust, fromMaybe)
+import Control.Exception (try, SomeException)
+import Data.Time (getCurrentTime, diffUTCTime)
+import Data.Scientific (toRealFloat)
 
 -- | Server configuration for testing
 serverUrl :: String
@@ -238,7 +237,7 @@ spec = describe "GhcCalc.Integration.ComprehensiveSelenium" $ do
     
     it "tests button categories are properly represented" $ do
       body <- simpleHttp serverUrl
-      let htmlContent = T.decodeUtf8 $ L8.toStrict body
+      let _htmlContent = T.decodeUtf8 $ L8.toStrict body
       
       -- Test each category has representation
       let numberButtonCount = length $ filter (\b -> buttonCategory b == NumberButton) ti84ButtonsComplete
@@ -294,14 +293,14 @@ spec = describe "GhcCalc.Integration.ComprehensiveSelenium" $ do
       let basicTests = filter (\t -> category t == BasicArithmetic) comprehensiveMathTests
       (passed, total) <- testMathExpressionBatch basicTests
       
-      let successRate = fromIntegral passed / fromIntegral total
+      let successRate = fromIntegral passed / fromIntegral total :: Double
       successRate `shouldSatisfy` (>= 0.9)  -- 90% success rate
     
     it "tests order of operations and parentheses handling" $ do
       let orderTests = filter (\t -> category t == OrderOfOperations) comprehensiveMathTests
       (passed, total) <- testMathExpressionBatch orderTests
       
-      let successRate = fromIntegral passed / fromIntegral total
+      let successRate = fromIntegral passed / fromIntegral total :: Double
       successRate `shouldSatisfy` (>= 0.8)  -- 80% success rate
     
     it "verifies trigonometric function implementation" $ do
@@ -309,14 +308,14 @@ spec = describe "GhcCalc.Integration.ComprehensiveSelenium" $ do
       (passed, total) <- testMathExpressionBatch trigTests
       
       -- Allow lower success rate for trig functions (implementation dependent)
-      let successRate = fromIntegral passed / fromIntegral total
+      let successRate = fromIntegral passed / fromIntegral total :: Double
       successRate `shouldSatisfy` (>= 0.6)  -- 60% success rate
     
     it "tests logarithmic calculations" $ do
       let logTests = filter (\t -> category t == Logarithms) comprehensiveMathTests
       (passed, total) <- testMathExpressionBatch logTests
       
-      let successRate = fromIntegral passed / fromIntegral total
+      let successRate = fromIntegral passed / fromIntegral total :: Double
       successRate `shouldSatisfy` (>= 0.7)  -- 70% success rate
     
     it "handles complex nested expressions" $ do
@@ -345,11 +344,11 @@ spec = describe "GhcCalc.Integration.ComprehensiveSelenium" $ do
       let testExpression = "sin(cos(tan(log(5))))"  
       
       startTime <- getCurrentTime
-      result <- testCalculation testExpression
+      _ <- testCalculation testExpression
       endTime <- getCurrentTime
       
       let responseTime = realToFrac $ diffUTCTime endTime startTime
-      responseTime `shouldSatisfy` (< 5.0)  -- Should complete within 5 seconds
+      responseTime `shouldSatisfy` (< (5.0 :: Double))  -- Should complete within 5 seconds
     
     it "tests calculator state consistency" $ do
       -- Test sequence of operations
@@ -382,12 +381,12 @@ testCalculation :: Text -> IO (Either String Double)
 testCalculation expr = do
   result <- try $ do
     manager <- newManager tlsManagerSettings
-    let requestBody = encode $ object ["expression" .= expr]
+    let reqBody = encode $ object ["expression" .= expr]
     initRequest <- parseRequest $ calculateHaskellEndpoint calculatorEndpoints
     let request = initRequest
                   { method = methodPost
                   , requestHeaders = [("Content-Type", "application/json")]
-                  , requestBody = RequestBodyLBS requestBody
+                  , requestBody = RequestBodyLBS reqBody
                   }
     
     response <- httpLbs request manager

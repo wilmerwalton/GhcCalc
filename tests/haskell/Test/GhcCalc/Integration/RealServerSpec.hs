@@ -14,12 +14,10 @@ No more assuming servers are magically running!
 module Test.GhcCalc.Integration.RealServerSpec (spec) where
 
 import Test.Hspec
-import Control.Concurrent (forkIO, threadDelay, killThread)
+import Control.Concurrent (threadDelay)
 import Control.Exception (bracket, try, SomeException)
-import System.Process (createProcess, shell, CreateProcess(..), StdStream(..), ProcessHandle, terminateProcess)
-import System.Exit (ExitCode(..))
+import System.Process (createProcess, shell, CreateProcess(..), StdStream(..), terminateProcess)
 import Network.Socket
-import qualified Data.Text as T
 import Data.Time (getCurrentTime, diffUTCTime)
 import System.IO (hPutStrLn, stderr)
 

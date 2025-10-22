@@ -13,20 +13,19 @@ module GhcCalc.Haskell.Symbolic
     ( initializeSymbolicMath
     , evaluateSymbolicExpression
     , shutdownSymbolicMath
+    , defaultSymbolicConfig
     , SymbolicConfig(..)
     ) where
 
 import qualified Data.Text as T
 import qualified Data.Text.Encoding as TE
 import qualified Data.ByteString.Lazy as L
-import Control.Exception (try, IOException, SomeException)
+import Control.Exception (try, SomeException)
 import Text.Printf (printf)
-import Data.List (isInfixOf)
 
 -- Pure Haskell symbolic math - no Python needed
 import qualified GhcCalc.Core.Expression as Expr
 import qualified GhcCalc.Parser.TextbookMath as Parser
-import qualified GhcCalc.Utils.Mathematical as Math
 
 -- | Configuration for Haskell symbolic math
 data SymbolicConfig = SymbolicConfig

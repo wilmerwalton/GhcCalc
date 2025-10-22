@@ -45,31 +45,66 @@ common shared-properties
         -Wincomplete-uni-patterns
         -Wredundant-constraints
 
--- Library: Core GhcCalc modules for testing
+-- OPTIMIZED: Core library for fast incremental builds
+library ghc-calc-core
+    import: shared-properties
+    
+    hs-source-dirs: src
+    
+    exposed-modules:
+        -- MINIMAL DEPENDENCY CHAIN: Core mathematical functionality only
+        GhcCalc.Core.Types
+        GhcCalc.Core.Expression
+        GhcCalc.Config.Environment
+        GhcCalc.Utils.Mathematical
+        GhcCalc.Parser.TextbookMath
+        
+    build-depends:
+        base >= 4.16 && < 5,
+        text >= 1.2 && < 2.1,
+        containers >= 0.6 && < 0.7,
+        scientific >= 0.3 && < 0.4,
+        parsec >= 3.1 && < 3.2,
+        transformers >= 0.5 && < 0.7
+
+-- Full library: Complete functionality (builds on core)
 library
     import: shared-properties
     
     hs-source-dirs: src
     
     exposed-modules:
-        GhcCalc.Core.Expression
+        -- LAYER 1: Core types and basic functionality (minimal dependencies)
         GhcCalc.Core.Types
-        GhcCalc.CAS.Core
-        GhcCalc.Parser.TextbookMath  
-        GhcCalc.GUI.LaTeXTI84Complete
+        GhcCalc.Config.Environment
+        
+        -- LAYER 2: Mathematical core (depends only on Layer 1)
+        GhcCalc.Core.Expression
         GhcCalc.Utils.Mathematical
+        GhcCalc.CAS.Core
+        GhcCalc.Parser.TextbookMath
+        GhcCalc.Haskell.Symbolic
+        
+        -- LAYER 3: Server infrastructure (depends on Layers 1-2)
+        GhcCalc.Server.Types
+        GhcCalc.Server.WebSocket
         GhcCalc.Server.EmbeddedWeb
-        GhcCalc.Server.TI84Interface
-        GhcCalc.Server.TI84InterfaceMultifunction
+        
+        -- LAYER 4: UI components (depends on Layers 1-3)
         GhcCalc.Server.TI84Styling
         GhcCalc.Server.TI84JavaScript
         GhcCalc.Server.TI84Components
+        GhcCalc.Server.TI84Interface
+        GhcCalc.Server.TI84InterfaceMultifunction
         GhcCalc.Server.TI84AuthenticLayout
+        
+        -- LAYER 5: High-level interfaces (depends on all layers)
+        GhcCalc.GUI.LaTeXTI84Complete
         GhcCalc.Demo.ComprehensiveButtonDemo
-        GhcCalc.Haskell.Symbolic
-        GhcCalc.Config.Environment
     
     build-depends:
+        -- INCREMENTAL BUILD: Depend on core library
+        ghc-calc-core,
         base >= 4.16 && < 5,
         text >= 1.2 && < 2.1,
         containers >= 0.6 && < 0.7,
@@ -90,6 +125,9 @@ library
         time >= 1.9 && < 1.13,
         network >= 3.1 && < 4,
         directory >= 1.3 && < 2,
+        -- WebSocket support for real-time communication
+        websockets >= 0.12 && < 0.13,
+        wai-websockets >= 3.0 && < 4.0,
         -- Pure Haskell - no Python dependencies needed
 
 -- New single-process executable: Pure Haskell with embedded web server
@@ -108,6 +146,8 @@ executable ghc-calc-single
         GhcCalc.GUI.LaTeXTI84Complete
         GhcCalc.Utils.Mathematical
         GhcCalc.Server.EmbeddedWeb
+        GhcCalc.Server.WebSocket
+        GhcCalc.Server.Types
         GhcCalc.Server.TI84Interface
         GhcCalc.Server.TI84InterfaceMultifunction
         GhcCalc.Server.TI84Styling
@@ -133,56 +173,28 @@ executable ghc-calc-single
                          mtl >=2.2 && <2.4,
                          transformers >=0.5 && <0.7,
                          wai >=3.2 && <3.3,
+                         -- WebSocket support for real-time communication
+                         websockets >= 0.12 && < 0.13,
+                         wai-websockets >= 3.0 && < 4.0,
                          stm >=2.5 && <2.6,
                          uuid >= 1.3 && < 1.4,
                          aeson >= 2.0 && < 2.3,
                          ghc-calc
 
--- Original executable: Our beautiful LaTeX TI-84 Calculator
+-- Optimized executable: Main calculator with minimal dependencies
 executable ghc-calc
     import: shared-properties
     
     main-is: Main.hs
     hs-source-dirs: src
     
-    -- Essential modules for our complete implementation
-    other-modules:
-        GhcCalc.Core.Expression
-        GhcCalc.Core.Types
-        GhcCalc.CAS.Core
-        GhcCalc.Parser.TextbookMath  
-        GhcCalc.GUI.LaTeXTI84Complete
-        GhcCalc.Utils.Mathematical
-        GhcCalc.Server.EmbeddedWeb
-        GhcCalc.Server.TI84AuthenticLayout
-        GhcCalc.Haskell.Symbolic
-        GhcCalc.Config.Environment
-    
-    -- Clean, minimal dependencies that actually work
+    -- INCREMENTAL BUILD OPTIMIZATION: Only link against the library
+    -- This prevents rebuilding the executable when unrelated modules change
     build-depends:
         base >= 4.16 && < 5,
-        text >= 1.2 && < 2.1,
-        containers >= 0.6 && < 0.7,
-        scientific >= 0.3 && < 0.4,
-        parsec >= 3.1 && < 3.2,
-        mtl >= 2.2 && < 2.4,
-        transformers >= 0.5 && < 0.7,
-        stm >= 2.5 && < 2.6,
-        -- SymPy REPL session management dependencies
-        uuid >= 1.3 && < 1.4,
-        aeson >= 2.0 && < 2.3,
-        -- Added web server and networking dependencies
-        wai >= 3.2 && < 3.3,
-        warp >= 3.3 && < 3.4,
-        http-types >= 0.12 && < 0.13,
-        bytestring >= 0.11 && < 0.12,
-        process >= 1.6 && < 1.7,
-        time >= 1.9 && < 1.13,
-        network >= 3.1 && < 4,
-        directory >= 1.3 && < 2,
         ghc-calc
 
--- Comprehensive TI-84 Button Demonstration executable
+-- Comprehensive TI-84 Button Demonstration executable  
 executable ghc-calc-demo
     import: shared-properties
     

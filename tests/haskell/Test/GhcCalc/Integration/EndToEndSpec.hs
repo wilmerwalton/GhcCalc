@@ -18,17 +18,13 @@ module Test.GhcCalc.Integration.EndToEndSpec (spec) where
 import Test.Hspec
 import Test.QuickCheck
 
-import GhcCalc.Core.Types
-import GhcCalc.Core.Expression
-import GhcCalc.CAS.Core (evaluateExpression)
+import GhcCalc.Core.Expression (evaluateMathematicalExpression)
 import GhcCalc.Parser.TextbookMath
-import GhcCalc.Server.EmbeddedWeb
-import GhcCalc.Server.TI84AuthenticLayout
 
 import Data.Text (Text)
 import qualified Data.Text as T
 import Data.Scientific (Scientific, fromFloatDigits)
-import Control.Exception (try, SomeException, evaluate)
+import Control.Exception (evaluate)
 import System.Timeout (timeout)
 
 -- | Main test specification for End-to-End Testing
@@ -197,13 +193,13 @@ testEvaluation expr expected = do
   case parseExpression expr of
     Left err -> expectationFailure $ "Parse failed: " ++ err
     Right parsedExpr -> do
-      let result = evaluateExpression parsedExpr
+      let result = evaluateMathematicalExpression parsedExpr
       result `shouldBe` expected
 
 parseAndEvaluate :: String -> Either String Scientific
 parseAndEvaluate expr = do
   parsedExpr <- parseExpression expr
-  let result = evaluateExpression parsedExpr
+  let result = evaluateMathematicalExpression parsedExpr
   return result
 
 isValidResult :: Either String Scientific -> Bool

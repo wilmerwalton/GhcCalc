@@ -27,6 +27,7 @@ Environment Variables:
 * GHCCALC_ENABLE_LATEX - LaTeX rendering enabled (default: true)
 * GHCCALC_ENABLE_ADVANCED_CAS - Advanced CAS features (default: true)
 * GHCCALC_CUSTOM_STYLESHEET - Custom CSS stylesheet path
+* GHCCALC_BUILD_JOBS - Number of parallel build jobs (default: 24)
 
 -}
 
@@ -50,6 +51,7 @@ module GhcCalc.Config.Environment (
     getEnableLatex,
     getEnableAdvancedCAS,
     getCustomStylesheet,
+    getBuildJobs,
     
     -- * Client-Side Configuration Accessors
     getClientDebugMode,
@@ -69,7 +71,6 @@ module GhcCalc.Config.Environment (
 
 import System.Environment (lookupEnv)
 import Data.Maybe (fromMaybe)
-import qualified Data.Text as T
 
 -- ============================================================================
 -- Configuration Data Types
@@ -102,6 +103,9 @@ data GhcCalcConfig = GhcCalcConfig {
     configCalculatorWidth :: Int,
     configCalculatorHeight :: Int,
     configCustomStylesheet :: Maybe String,
+    
+    -- Build System Configuration
+    configBuildJobs :: Int,
     
     -- Client-Side Configuration
     configClientDebugMode :: Bool,
@@ -151,6 +155,9 @@ defaultGhcCalcConfig = GhcCalcConfig {
     configCalculatorHeight = 520,
     configCustomStylesheet = Nothing,
     
+    -- Build System Configuration
+    configBuildJobs = 24,
+    
     -- Client-Side Configuration
     configClientDebugMode = False,
     configClientLogLevel = "INFO",
@@ -189,6 +196,7 @@ getGhcCalcConfig = do
     clientExecutionMode <- getClientDefaultExecutionMode
     clientConsoleOutput <- getClientEnableConsoleOutput
     clientUIDebugPanel <- getClientEnableUIDebugPanel
+    buildJobs <- getBuildJobs
     
     return GhcCalcConfig {
         configServerPort = port,
@@ -208,7 +216,8 @@ getGhcCalcConfig = do
         configClientLogLevel = clientLogLevel,
         configClientDefaultExecutionMode = clientExecutionMode,
         configClientEnableConsoleOutput = clientConsoleOutput,
-        configClientEnableUIDebugPanel = clientUIDebugPanel
+        configClientEnableUIDebugPanel = clientUIDebugPanel,
+        configBuildJobs = buildJobs
     }
 
 {-|
@@ -262,6 +271,10 @@ getCustomStylesheet :: IO (Maybe String)
 getCustomStylesheet = do
     envVal <- lookupEnv "GHCCALC_CUSTOM_STYLESHEET"
     return envVal
+
+-- Build System Configuration  
+getBuildJobs :: IO Int
+getBuildJobs = parseEnvInt "GHCCALC_BUILD_JOBS" (configBuildJobs defaultGhcCalcConfig)
 
 -- ============================================================================
 -- Client-Side Configuration Accessors

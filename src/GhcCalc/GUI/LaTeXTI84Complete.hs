@@ -14,19 +14,19 @@ Demonstrates all our "Readability Above All Else" principles.
 module GhcCalc.GUI.LaTeXTI84Complete (
     -- * Main Calculator Interface
     launchLaTeXTI84Calculator,
-    CalculatorSettings(..)
+    CalculatorSettings(..),
+    -- * Demonstration Functions
+    demonstrateCalculatorCapabilities,
+    demonstrateExpression
 ) where
 
 import GhcCalc.Core.Types
 import GhcCalc.Core.Expression
-import GhcCalc.CAS.Core  
 import GhcCalc.Parser.TextbookMath
 import GhcCalc.Utils.Mathematical
 
 import Data.Text (Text)
 import qualified Data.Text as Text
-import Data.Scientific (Scientific, fromFloatDigits)
-import Control.Monad (void)
 import Control.Concurrent.STM
 import System.IO
 
@@ -105,7 +105,7 @@ startInteractiveCalculatorSession stateVar settings = do
     interactiveLoop stateVar settings
   where
     interactiveLoop :: TVar CalculatorDisplay -> CalculatorSettings -> IO ()
-    interactiveLoop stateVar settings = do
+    interactiveLoop stateVarLoop settingsLoop = do
         putStr "🧮 GhcCalc > "
         hFlush stdout
         input <- getLine
@@ -115,19 +115,19 @@ startInteractiveCalculatorSession stateVar settings = do
             "exit" -> return ()
             "help" -> do
                 displayComprehensiveHelp
-                interactiveLoop stateVar settings
+                interactiveLoop stateVarLoop settingsLoop
             "clear" -> do
-                atomically $ writeTVar stateVar createInitialCalculatorState
+                atomically $ writeTVar stateVarLoop createInitialCalculatorState
                 putStrLn "✅ Calculator display cleared"
-                interactiveLoop stateVar settings
-            "" -> interactiveLoop stateVar settings
+                interactiveLoop stateVarLoop settingsLoop
+            "" -> interactiveLoop stateVarLoop settingsLoop
             expr -> do
-                processCalculatorInput stateVar expr settings
-                interactiveLoop stateVar settings
+                processCalculatorInput stateVarLoop expr settingsLoop
+                interactiveLoop stateVarLoop settingsLoop
 
 -- | Process calculator input and display beautiful results
 processCalculatorInput :: TVar CalculatorDisplay -> Text -> CalculatorSettings -> IO ()
-processCalculatorInput stateVar inputText settings = do
+processCalculatorInput stateVar inputText _settings = do
     let inputString = Text.unpack inputText
     
     -- Parse the mathematical expression

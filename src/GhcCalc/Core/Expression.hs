@@ -28,7 +28,7 @@ module GhcCalc.Core.Expression (
 ) where
 
 import GhcCalc.Core.Types
-import Data.Scientific (Scientific, fromFloatDigits, toRealFloat)
+import Data.Scientific (Scientific)
 import Data.Text (Text)
 import qualified Data.Text as Text
 
@@ -105,8 +105,8 @@ convertExpressionToLaTeX (BinaryOperation Multiplication left right) =
     convertExpressionToLaTeX left <> " \\cdot " <> convertExpressionToLaTeX right
 convertExpressionToLaTeX (BinaryOperation Division left right) =
     "\\frac{" <> convertExpressionToLaTeX left <> "}{" <> convertExpressionToLaTeX right <> "}"
-convertExpressionToLaTeX (BinaryOperation Exponentiation base exponent) =
-    convertExpressionToLaTeX base <> "^{" <> convertExpressionToLaTeX exponent <> "}"
+convertExpressionToLaTeX (BinaryOperation Exponentiation base expo) =
+    convertExpressionToLaTeX base <> "^{" <> convertExpressionToLaTeX expo <> "}"
 convertExpressionToLaTeX (UnaryOperation SquareRoot expr) =
     "\\sqrt{" <> convertExpressionToLaTeX expr <> "}"
 convertExpressionToLaTeX (UnaryOperation SineFunction expr) =

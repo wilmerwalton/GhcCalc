@@ -10,7 +10,7 @@ Maintainer  : ghccalc@example.com
 
 Beautiful, self-documenting type definitions following our
 "Readability Above All Else" covenant. Every type name tells
-you exactly what it represents.
+you exactly what it represents. Fast incremental builds!
 -}
 
 module GhcCalc.Core.Types (

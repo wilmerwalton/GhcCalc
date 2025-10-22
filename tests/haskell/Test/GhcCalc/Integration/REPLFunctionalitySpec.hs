@@ -1,4 +1,6 @@
 {-# LANGUAGE OverloadedStrings #-}
+{-# LANGUAGE LambdaCase #-}
+{-# LANGUAGE ScopedTypeVariables #-}
 
 {-|
 Module      : Test.GhcCalc.Integration.REPLFunctionalitySpec
@@ -21,6 +23,7 @@ across all backends (JavaScript, Python/SymPy, Haskell).
 
 module Test.GhcCalc.Integration.REPLFunctionalitySpec (spec) where
 
+import Prelude hiding (error)
 import Test.Hspec
 import Test.Hspec.QuickCheck
 import Network.HTTP.Req
@@ -105,11 +108,11 @@ startTestServer port = do
 
 -- | Test SymPy API call
 testSymPyAPI :: Int -> T.Text -> IO (Either String SymPyResponse)
-testSymPyAPI port code = do
+testSymPyAPI portNum code = do
   result <- try $ runReq defaultHttpConfig $ do
     let url = http "localhost" /: "api" /: "sympy" /: "eval"
     let requestObject = object ["code" .= code]
-    req POST url (ReqBodyJson requestObject) jsonResponse (port =: port)
+    req POST url (ReqBodyJson requestObject) jsonResponse (port portNum)
   case result of
     Left (e :: SomeException) -> return $ Left $ "Network error: " ++ show e
     Right response -> return $ Right $ responseBody response
@@ -196,7 +199,6 @@ runREPLTest port testCase = do
 validateTestResponse :: REPLTestCase -> SymPyResponse -> IO (Either String String)
 validateTestResponse testCase response = do
   let actualResult = result response
-  let actualLatex = latex response
   
   -- Check result if expected
   case expectedResult testCase of
@@ -210,6 +212,7 @@ validateTestResponse testCase response = do
     Nothing -> checkLatex
   
   where
+    actualLatex = latex response
     checkLatex = case expectedLatex testCase of
       Just expectedLtx -> 
         case actualLatex of
