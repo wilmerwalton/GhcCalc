@@ -61,8 +61,8 @@ library ghc-calc-core
         
     build-depends:
         base >= 4.16 && < 5,
-        text >= 1.2 && < 2.1,
-        containers >= 0.6 && < 0.7,
+        text,
+        containers,
         scientific >= 0.3 && < 0.4,
         parsec >= 3.1 && < 3.2,
         transformers >= 0.5 && < 0.7
@@ -106,8 +106,8 @@ library
         -- INCREMENTAL BUILD: Depend on core library
         ghc-calc-core,
         base >= 4.16 && < 5,
-        text >= 1.2 && < 2.1,
-        containers >= 0.6 && < 0.7,
+        text,
+        containers,
         scientific >= 0.3 && < 0.4,
         parsec >= 3.1 && < 3.2,
         mtl >= 2.2 && < 2.4,
@@ -120,13 +120,13 @@ library
         wai >= 3.2 && < 3.3,
         warp >= 3.3 && < 3.4,
         http-types >= 0.12 && < 0.13,
-        bytestring >= 0.11 && < 0.12,
+        bytestring >= 0.11 && < 0.13,
         process >= 1.6 && < 1.7,
-        time >= 1.9 && < 1.13,
+        time,
         network >= 3.1 && < 4,
         directory >= 1.3 && < 2,
         -- WebSocket support for real-time communication
-        websockets >= 0.12 && < 0.13,
+        websockets >= 0.12 && < 0.14,
         wai-websockets >= 3.0 && < 4.0,
         -- Pure Haskell - no Python dependencies needed
 
@@ -159,14 +159,14 @@ executable ghc-calc-single
     
     -- Dependencies for embedded web server
     build-depends:       base >=4.16.4 && <5,
-                         containers >=0.6.7 && <0.7,
-                         text >=2.0.2 && <3,
-                         bytestring >=0.11.5 && <0.12,
+                         containers,
+                         text,
+                         bytestring >=0.11.5 && <0.13,
                          process >=1.6.17 && <2,
                          network >=3.1.4 && <4,
                          http-types >=0.12 && <0.13,
                          warp >=3.3 && <4,
-                         time >=1.12 && <2,
+                         time,
                          directory >=1.3 && <2,
                          scientific >=0.3 && <0.4,
                          parsec >=3.1 && <3.2,
@@ -174,7 +174,7 @@ executable ghc-calc-single
                          transformers >=0.5 && <0.7,
                          wai >=3.2 && <3.3,
                          -- WebSocket support for real-time communication
-                         websockets >= 0.12 && < 0.13,
+                         websockets >= 0.12 && < 0.14,
                          wai-websockets >= 3.0 && < 4.0,
                          stm >=2.5 && <2.6,
                          uuid >= 1.3 && < 1.4,
@@ -204,8 +204,8 @@ executable ghc-calc-demo
     build-depends:
         base >= 4.16 && < 5,
         ghc-calc,
-        text >= 1.2 && < 2.1,
-        containers >= 0.6 && < 0.7
+        text,
+        containers
 
 -- Comprehensive test suite with multiple testing frameworks
 test-suite ghc-calc-tests
@@ -234,11 +234,11 @@ test-suite ghc-calc-tests
         ghc-calc,
         hspec >= 2.10 && < 2.12,
         QuickCheck >= 2.14 && < 2.15,
-        text >= 1.2 && < 2.1,
-        containers >= 0.6 && < 0.7,
+        text,
+        containers,
         scientific >= 0.3 && < 0.4,
         parsec >= 3.1 && < 3.2,
-        bytestring >= 0.11 && < 0.12,
+        bytestring >= 0.11 && < 0.13,
         wai >= 3.2 && < 3.3,
         http-client >= 0.7 && < 0.8,
         http-conduit >= 2.3 && < 2.4,
@@ -247,8 +247,131 @@ test-suite ghc-calc-tests
         req >= 3.9 && < 4.0,
         aeson >= 2.0 && < 2.3,
         process >= 1.6 && < 1.7,
-        time >= 1.9 && < 1.13,
+        time,
         network >= 3.1 && < 4,
         directory >= 1.3 && < 2,
         uuid >= 1.3 && < 1.4,
         socket >= 0.8 && < 0.9
+
+-- Liquid Haskell verification library: Mathematical safety (builds on core)  
+library ghc-calc-verification
+    import: shared-properties
+    
+    hs-source-dirs: src
+    
+    exposed-modules:
+        -- Maximum Liquid Haskell Verification Coverage
+        GhcCalc.Core.TypesSafe
+        GhcCalc.Core.ExpressionSafe
+        GhcCalc.Utils.MathematicalSafe
+        GhcCalc.CAS.CoreVerified
+        GhcCalc.Server.TypesSafe
+        GhcCalc.Verification.Master
+        -- Legacy modules (for compatibility)
+        GhcCalc.CAS.CoreSafe
+        GhcCalc.API.SafeMath
+        
+    build-depends:
+        base >= 4.16 && < 5,
+        text,
+        scientific >= 0.3 && < 0.4,
+        containers,
+        time,
+        aeson >= 2.0 && < 2.3,
+        websockets >= 0.12 && < 0.14,
+        ghc-calc-core,
+        liquidhaskell >= 0.9.12 && < 0.10
+        
+    -- Liquid Haskell specific options (only enabled when liquidhaskell is available)  
+    ghc-options: -fplugin=LiquidHaskell
+
+-- ============================================================================
+-- DEVELOPMENT TOOLS SECTION - Static Analysis & Code Quality
+-- ============================================================================
+-- These tools embody 50+ years of software development wisdom: 
+-- "Fix every warning before running code the first time"
+
+-- HLint static analysis tool for code quality
+executable hlint-check
+    import: shared-properties
+    main-is: scripts/hlint-runner.hs
+    hs-source-dirs: .
+    
+    build-depends:
+        base >= 4.16 && < 5,
+        hlint >= 3.6 && < 4.0,
+        extra >= 1.7 && < 1.9
+        
+    ghc-options:
+        -threaded
+        -rtsopts
+        -with-rtsopts=-N
+        
+-- Combined static analysis tool (HLint + Liquid Haskell)
+executable static-analysis
+    import: shared-properties  
+    main-is: scripts/static-analysis-runner.hs
+    hs-source-dirs: .
+    
+    build-depends:
+        base >= 4.16 && < 5,
+        hlint >= 3.6 && < 4.0,
+        extra >= 1.7 && < 1.9,
+        process >= 1.6 && < 1.7,
+    text
+        
+    ghc-options:
+        -threaded
+        -rtsopts
+        -with-rtsopts=-N
+
+-- Standalone Mathematical Test Suite (Zero GhcCalc Dependencies)
+executable standalone-math-tests
+    import: shared-properties
+    main-is: StandaloneMathTests.hs
+    hs-source-dirs: tests/selenium-haskell
+    
+    build-depends:
+        base >= 4.16 && < 5,
+        text,
+        scientific >= 0.3 && < 0.4,
+        time,
+        aeson >= 2.0 && < 2.3,
+        http-client >= 0.7 && < 0.8,
+        http-types >= 0.12 && < 0.13
+    
+    ghc-options:
+        -threaded
+        -rtsopts  
+        -with-rtsopts=-N
+        -O2
+
+-- Future: Full Selenium WebDriver Test Suite (when dependencies resolved)
+-- executable selenium-mathematical-tests
+--     import: shared-properties
+--     main-is: Main.hs
+--     hs-source-dirs: tests/selenium-haskell
+--     
+--     other-modules:
+--         GhcCalc.Tests.Selenium.Framework.Base
+--         GhcCalc.Tests.Selenium.Categories.Arithmetic
+--     
+--     build-depends:
+--         base >= 4.16 && < 5,
+--         text >= 1.2 && < 2.2,
+--         scientific >= 0.3 && < 0.4,
+--         time >= 1.9 && < 1.15,
+--         containers,
+--         aeson >= 2.0 && < 2.3,
+--         bytestring >= 0.11 && < 0.13,
+--         filepath >= 1.4 && < 1.6,
+--         directory >= 1.3 && < 1.4,
+--         webdriver >= 0.9 && < 1.0,
+--         ghc-calc-core,
+--         ghc-calc
+--     
+--     ghc-options:
+--         -threaded
+--         -rtsopts  
+--         -with-rtsopts=-N
+--         -O2

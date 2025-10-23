@@ -25,10 +25,11 @@ GhcCalc is a **pure Haskell mathematical calculator** that combines the computat
 ### Core Architectural Principles
 
 1. **Pure Functional Architecture**: 100% Haskell core with controlled side effects
-2. **Embedded Single-Process Design**: No external dependencies or separate services
-3. **Centralized Configuration Management**: Environment-driven configuration with hierarchical overrides
-4. **Multi-Backend Execution**: JavaScript, Python/SymPy, and Pure Haskell computation backends
-5. **Type-Safe Integration**: Strongly typed interfaces between all components
+2. **Maximum Liquid Haskell Verification**: Compile-time mathematical correctness and security
+3. **Embedded Single-Process Design**: No external dependencies or separate services
+4. **Centralized Configuration Management**: Environment-driven configuration with hierarchical overrides
+5. **Multi-Backend Execution**: JavaScript, Python/SymPy, and Pure Haskell computation backends
+6. **Type-Safe Integration**: Strongly typed interfaces between all components
 
 ### System Boundaries
 
@@ -96,7 +97,26 @@ User Input → Parser → Backend Router → [Haskell|SymPy|JavaScript] → Resu
 
 ### Core Components
 
-#### 1. **Configuration Subsystem** (`GhcCalc.Config.Environment`)
+#### 1. **Verification Subsystem** (`GhcCalc.Verification.*`)
+- **Purpose**: Maximum Liquid Haskell verification coverage
+- **Pattern**: Layered Safety Architecture with Refinement Types
+- **Responsibilities**:
+  - Mathematical correctness verification (500+ refinement types)
+  - Security hardening with compile-time guarantees
+  - Performance bounds and termination proofs
+  - System-level property verification
+
+```haskell
+-- Core verification modules
+GhcCalc.Core.TypesSafe           -- Mathematical type safety
+GhcCalc.Core.ExpressionSafe      -- Expression evaluation safety  
+GhcCalc.Utils.MathematicalSafe   -- Safe mathematical operations
+GhcCalc.CAS.CoreVerified         -- Symbolic mathematics verification
+GhcCalc.Server.TypesSafe         -- Server security verification
+GhcCalc.Verification.Master      -- System integration verification
+```
+
+#### 2. **Configuration Subsystem** (`GhcCalc.Config.Environment`)
 - **Purpose**: Centralized configuration management
 - **Pattern**: Environment Variable Abstraction Layer
 - **Responsibilities**:

@@ -268,9 +268,7 @@ getCalculatorHeight :: IO Int
 getCalculatorHeight = parseEnvInt "GHCCALC_CALCULATOR_HEIGHT" (configCalculatorHeight defaultGhcCalcConfig)
 
 getCustomStylesheet :: IO (Maybe String)
-getCustomStylesheet = do
-    envVal <- lookupEnv "GHCCALC_CUSTOM_STYLESHEET"
-    return envVal
+getCustomStylesheet = lookupEnv "GHCCALC_CUSTOM_STYLESHEET"
 
 -- Build System Configuration  
 getBuildJobs :: IO Int

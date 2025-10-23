@@ -1,4 +1,3 @@
-{-# LANGUAGE QuasiQuotes #-}
 {-# LANGUAGE OverloadedStrings #-}
 
 {-|
@@ -91,8 +90,7 @@ exponentiationParser = do
         spaces
         _ <- char '^'
         spaces
-        expo <- exponentiationParser  -- Right associative
-        return $ BinaryOperation Exponentiation base expo
+        BinaryOperation Exponentiation base <$> exponentiationParser  -- Right associative
 
 -- | Parse primary expressions (numbers, variables, parentheses)
 primaryParser :: Parser MathematicalExpression

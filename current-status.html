@@ -1,0 +1,475 @@
+<!DOCTYPE HTML>
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en">
+<head>
+<meta http-equiv="Content-Type" content="application/xhtml+xml; charset=UTF-8" />
+<title>HLint Report</title>
+<script type='text/javascript'>
+
+/* == Algorithm for show/unshow ==
+   Each hint/file is given a number, hint# or file#
+   When we say showOnly with a class name we add the rules to
+   the css #content div {display:none}, #content div.className {display:block}
+   When going back to showAll we remove these results
+*/
+
+// CSS MANIPULATION //
+
+function deleteRules(n)
+{
+    var css = document.styleSheets[0];
+    for (var i = 0; i < n; i++)
+        css.deleteRule(css.cssRules.length-1);
+}
+
+function insertRule(s)
+{
+    var css = document.styleSheets[0];
+    css.insertRule(s, css.cssRules.length);
+}
+
+// SHOW/HIDE LOGIC //
+
+/**
+ * @param {bool} [initialise=false] - Used to signal we are loading the page, so
+ the current location doesn't match our presumed state.
+ */
+function show(id, initialise=false)
+{
+    var last;
+    if (initialise)
+    {
+        last = "";
+    }
+    else
+    {
+        last = document.location.hash.slice(1);
+    }
+
+    if (id === last) return;
+    if (id.length === 0)
+    {
+        deleteRules(3);
+        insertRule(".all {font-weight: bold;}");
+    }
+    else
+    {
+        if (last.length === 0)
+        {
+            deleteRules(1);
+            insertRule("#content div {display:none;}");
+        }
+        else
+        {
+            deleteRules(2);
+        }
+        insertRule("#content div." + id + " {display:block;}");
+        insertRule("#" + id + "{font-weight:bold;}");
+    }
+
+    if (window.history)
+        history.replaceState("", document.title, window.location.pathname + window.location.search + (id === "" ? "" : "#" + id));
+    else
+        document.location.hash = '#'.concat(id);
+}
+
+</script>
+<style type="text/css">
+/* These rules are manipulated by the script.
+   The commented form is how it looks with an id selected */
+
+.all {font-weight: bold;}      /* #content div {display:none;} */
+                               /* #content div.id {display:block;} */
+                               /* #id {font-weight: bold;} */
+
+</style>
+<style type="text/css">
+/* See http://www.webreference.com/programming/css_frames/ */
+body {
+    margin:0;
+    border:0;
+    padding:0;
+    height:100%;
+    max-height:100%;
+    font-family: sans-serif;
+    font-size:76%;
+    overflow: hidden;
+}
+
+#leftbar {
+    position:absolute;
+    top:0px;
+    left:0px;
+    width: 215px;
+    bottom: 0px;
+    overflow:auto;
+    background:rgb(202,223,255);
+    margin: 10px;
+    padding-top: 0;
+    padding-left: 7px;
+    padding-right: 7px;
+    border-radius: 5px;
+
+    display:none; /* Override if script present */
+}
+
+#content {
+    position:absolute;
+    top:0;
+    bottom:0;
+    right:0;
+    overflow:auto;
+    padding-bottom: 15px;
+    padding-right: 7px;
+
+    left:10px; /* Override if script present */
+}
+
+#leftbar ul {margin-top: 0px; padding-left: 15px;}
+#leftbar p {margin-bottom: 0px;}
+.note {color: gray; font-size: smaller;}
+
+pre {
+    font-family: "lucida console", monospace;
+    padding-left: 15px;
+    margin: 2px;
+}
+
+#content div {
+    margin-bottom: 10px;
+    margin-right: 10px;
+    padding-top: 4px;
+    border-top: 1px solid #ccc;
+}
+
+.script #content {left:250px;}
+.script #leftbar {display: block;}
+
+/* From HsColour */
+.hs-keyglyph, .hs-layout {color: red;}
+.hs-keyword {color: blue;}
+.hs-comment, .hs-comment a {color: green;}
+.hs-str, .hs-chr {color: teal;}
+</style>
+</head>
+<body>
+
+<script type='text/javascript'>
+document.body.className = "script";
+</script>
+
+<div id="leftbar" valign="top" style="min-width:200px">
+
+<p><a class="all" href="javascript:show('')">All hints</a></p>
+<ul>
+<li><a id="hint0" href="javascript:show('hint0')">Warning: Eta reduce (7)</a></li>
+<li><a id="hint1" href="javascript:show('hint1')">Warning: Redundant return (2)</a></li>
+<li><a id="hint2" href="javascript:show('hint2')">Warning: Unused LANGUAGE pragma (9)</a></li>
+<li><a id="hint3" href="javascript:show('hint3')">Warning: Use &lt;$&gt; (1)</a></li>
+<li><a id="hint4" href="javascript:show('hint4')">Warning: Use fewer imports (1)</a></li>
+<li><a id="hint5" href="javascript:show('hint5')">Warning: Use fromMaybe (2)</a></li>
+<li><a id="hint6" href="javascript:show('hint6')">Suggestion: Redundant bracket (2)</a></li>
+<li><a id="hint7" href="javascript:show('hint7')">Suggestion: Use even (1)</a></li>
+<li><a id="hint8" href="javascript:show('hint8')">Suggestion: Use newtype instead of data (1)</a></li>
+<li><a id="hint9" href="javascript:show('hint9')">Suggestion: Use odd (1)</a></li>
+</ul>
+
+<p><a class="all" href="javascript:show('')">All files</a></p>
+<ul>
+<li><a id="file0" href="javascript:show('file0')">src/GhcCalc/CAS/CoreVerified.hs (1)</a></li>
+<li><a id="file1" href="javascript:show('file1')">src/GhcCalc/Config/Environment.hs (1)</a></li>
+<li><a id="file2" href="javascript:show('file2')">src/GhcCalc/Parser/TextbookMath.hs (2)</a></li>
+<li><a id="file3" href="javascript:show('file3')">src/GhcCalc/Server/EmbeddedWeb.hs (7)</a></li>
+<li><a id="file4" href="javascript:show('file4')">src/GhcCalc/Server/TI84AuthenticLayout_backup.hs (1)</a></li>
+<li><a id="file5" href="javascript:show('file5')">src/GhcCalc/Server/TI84Interface.hs (1)</a></li>
+<li><a id="file6" href="javascript:show('file6')">src/GhcCalc/Server/Types.hs (1)</a></li>
+<li><a id="file7" href="javascript:show('file7')">src/GhcCalc/Server/TypesSafe.hs (1)</a></li>
+<li><a id="file8" href="javascript:show('file8')">src/GhcCalc/Server/WebSocket.hs (1)</a></li>
+<li><a id="file9" href="javascript:show('file9')">src/GhcCalc/Utils/Mathematical.hs (2)</a></li>
+<li><a id="file10" href="javascript:show('file10')">src/GhcCalc/Utils/MathematicalSafe.hs (6)</a></li>
+<li><a id="file11" href="javascript:show('file11')">src/GhcCalc/Verification/Master.hs (3)</a></li>
+</ul>
+
+</div>
+<div id="content" valign="top" width="100%">
+<p>
+    Report generated by <a href="http://community.haskell.org/~ndm/hlint/">HLint</a>
+v3.8
+    - a tool to suggest improvements to your Haskell code.
+</p>
+
+<div class="hint0 file0">
+src/GhcCalc/CAS/CoreVerified.hs:343:1-64: Warning: Eta reduce<br/>
+Found<br/>
+<pre><span class='hs-definition'>evaluatePolynomialAt</span> <span class='hs-varid'>expr</span> <span class='hs-varid'>variable</span> <span class='hs-varid'>value</span> <span class='hs-keyglyph'>=</span> <span class='hs-conid'>SafeMathSuccess</span> <span class='hs-varid'>value</span></pre>
+Perhaps<br/>
+<pre><span class='hs-definition'>evaluatePolynomialAt</span> <span class='hs-varid'>expr</span> <span class='hs-varid'>variable</span> <span class='hs-keyglyph'>=</span> <span class='hs-conid'>SafeMathSuccess</span></pre>
+
+</div>
+
+<div class="hint1 file1">
+src/GhcCalc/Config/Environment.hs:(271,23)-(273,17): Warning: Redundant return<br/>
+Found<br/>
+<pre><span class='hs-keyword'>do</span> <span class='hs-varid'>envVal</span> <span class='hs-keyglyph'>&lt;-</span> <span class='hs-varid'>lookupEnv</span> <span class='hs-str'>"GHCCALC_CUSTOM_STYLESHEET"</span>
+   <span class='hs-varid'>return</span> <span class='hs-varid'>envVal</span></pre>
+Perhaps<br/>
+<pre><span class='hs-keyword'>do</span> <span class='hs-varid'>lookupEnv</span> <span class='hs-str'>"GHCCALC_CUSTOM_STYLESHEET"</span></pre>
+
+</div>
+
+<div class="hint2 file2">
+src/GhcCalc/Parser/TextbookMath.hs:1:1-28: Warning: Unused LANGUAGE pragma<br/>
+Found<br/>
+<pre><span class='hs-comment'>{-# LANGUAGE QuasiQuotes #-}</span></pre>
+Perhaps you should remove it.<br/>
+<pre></pre>
+
+</div>
+
+<div class="hint3 file2">
+src/GhcCalc/Parser/TextbookMath.hs:(90,19)-(95,57): Warning: Use &lt;$&gt;<br/>
+Found<br/>
+<pre><span class='hs-keyword'>do</span> <span class='hs-varid'>spaces</span>
+   <span class='hs-keyword'>_</span> <span class='hs-keyglyph'>&lt;-</span> <span class='hs-varid'>char</span> <span class='hs-chr'>'^'</span>
+   <span class='hs-varid'>spaces</span>
+   <span class='hs-varid'>expo</span> <span class='hs-keyglyph'>&lt;-</span> <span class='hs-varid'>exponentiationParser</span>
+   <span class='hs-varid'>return</span> <span class='hs-varop'>$</span> <span class='hs-conid'>BinaryOperation</span> <span class='hs-conid'>Exponentiation</span> <span class='hs-varid'>base</span> <span class='hs-varid'>expo</span></pre>
+Perhaps<br/>
+<pre><span class='hs-keyword'>do</span> <span class='hs-varid'>spaces</span>
+   <span class='hs-keyword'>_</span> <span class='hs-keyglyph'>&lt;-</span> <span class='hs-varid'>char</span> <span class='hs-chr'>'^'</span>
+   <span class='hs-varid'>spaces</span>
+   <span class='hs-conid'>BinaryOperation</span> <span class='hs-conid'>Exponentiation</span> <span class='hs-varid'>base</span> <span class='hs-varop'>&lt;$&gt;</span> <span class='hs-varid'>exponentiationParser</span></pre>
+
+</div>
+
+<div class="hint2 file3">
+src/GhcCalc/Server/EmbeddedWeb.hs:2:1-28: Warning: Unused LANGUAGE pragma<br/>
+Found<br/>
+<pre><span class='hs-comment'>{-# LANGUAGE QuasiQuotes #-}</span></pre>
+Perhaps you should remove it.<br/>
+<pre></pre>
+
+</div>
+
+<div class="hint4 file3">
+src/GhcCalc/Server/EmbeddedWeb.hs:30:1-43: Warning: Use fewer imports<br/>
+Found<br/>
+<pre><span class='hs-keyword'>import</span> <span class='hs-conid'>Control.Exception</span> <span class='hs-layout'>(</span> <span class='hs-varid'>try</span><span class='hs-layout'>,</span> <span class='hs-conid'>IOException</span> <span class='hs-layout'>)</span>
+<span class='hs-keyword'>import</span> <span class='hs-conid'>Control.Exception</span> <span class='hs-layout'>(</span> <span class='hs-conid'>SomeException</span> <span class='hs-layout'>)</span>
+</pre>
+Perhaps<br/>
+<pre><span class='hs-keyword'>import</span> <span class='hs-conid'>Control.Exception</span> <span class='hs-layout'>(</span> <span class='hs-varid'>try</span><span class='hs-layout'>,</span> <span class='hs-conid'>IOException</span><span class='hs-layout'>,</span> <span class='hs-conid'>SomeException</span> <span class='hs-layout'>)</span>
+</pre>
+
+</div>
+
+<div class="hint0 file3">
+src/GhcCalc/Server/EmbeddedWeb.hs:399:1-100: Warning: Eta reduce<br/>
+Found<br/>
+<pre><span class='hs-definition'>jsonResponse</span> <span class='hs-varid'>content</span>
+  <span class='hs-keyglyph'>=</span> <span class='hs-conid'>Wai.responseLBS</span>
+      <span class='hs-conid'>HTTP.status200</span> <span class='hs-keyglyph'>[</span><span class='hs-layout'>(</span><span class='hs-str'>"Content-Type"</span><span class='hs-layout'>,</span> <span class='hs-str'>"application/json"</span><span class='hs-layout'>)</span><span class='hs-keyglyph'>]</span> <span class='hs-varid'>content</span></pre>
+Perhaps<br/>
+<pre><span class='hs-definition'>jsonResponse</span>
+  <span class='hs-keyglyph'>=</span> <span class='hs-conid'>Wai.responseLBS</span>
+      <span class='hs-conid'>HTTP.status200</span> <span class='hs-keyglyph'>[</span><span class='hs-layout'>(</span><span class='hs-str'>"Content-Type"</span><span class='hs-layout'>,</span> <span class='hs-str'>"application/json"</span><span class='hs-layout'>)</span><span class='hs-keyglyph'>]</span></pre>
+
+</div>
+
+<div class="hint0 file3">
+src/GhcCalc/Server/EmbeddedWeb.hs:402:1-93: Warning: Eta reduce<br/>
+Found<br/>
+<pre><span class='hs-definition'>htmlResponse</span> <span class='hs-varid'>content</span>
+  <span class='hs-keyglyph'>=</span> <span class='hs-conid'>Wai.responseLBS</span>
+      <span class='hs-conid'>HTTP.status200</span> <span class='hs-keyglyph'>[</span><span class='hs-layout'>(</span><span class='hs-str'>"Content-Type"</span><span class='hs-layout'>,</span> <span class='hs-str'>"text/html"</span><span class='hs-layout'>)</span><span class='hs-keyglyph'>]</span> <span class='hs-varid'>content</span></pre>
+Perhaps<br/>
+<pre><span class='hs-definition'>htmlResponse</span>
+  <span class='hs-keyglyph'>=</span> <span class='hs-conid'>Wai.responseLBS</span> <span class='hs-conid'>HTTP.status200</span> <span class='hs-keyglyph'>[</span><span class='hs-layout'>(</span><span class='hs-str'>"Content-Type"</span><span class='hs-layout'>,</span> <span class='hs-str'>"text/html"</span><span class='hs-layout'>)</span><span class='hs-keyglyph'>]</span></pre>
+
+</div>
+
+<div class="hint1 file3">
+src/GhcCalc/Server/EmbeddedWeb.hs:(501,36)-(504,44): Warning: Redundant return<br/>
+Found<br/>
+<pre><span class='hs-keyword'>do</span> <span class='hs-varid'>xdgResult</span> <span class='hs-keyglyph'>&lt;-</span> <span class='hs-varid'>tryBrowserWithMonitoring</span> <span class='hs-str'>"xdg-open"</span> <span class='hs-keyglyph'>[</span><span class='hs-varid'>url</span><span class='hs-keyglyph'>]</span>
+   <span class='hs-varid'>return</span> <span class='hs-varid'>xdgResult</span></pre>
+Perhaps<br/>
+<pre><span class='hs-keyword'>do</span> <span class='hs-varid'>tryBrowserWithMonitoring</span> <span class='hs-str'>"xdg-open"</span> <span class='hs-keyglyph'>[</span><span class='hs-varid'>url</span><span class='hs-keyglyph'>]</span></pre>
+
+</div>
+
+<div class="hint5 file3">
+src/GhcCalc/Server/EmbeddedWeb.hs:628:24-34: Warning: Use fromMaybe<br/>
+Found<br/>
+<pre><span class='hs-definition'>maybe</span> <span class='hs-str'>""</span> <span class='hs-varid'>id</span></pre>
+Perhaps<br/>
+<pre><span class='hs-conid'>Data.Maybe.fromMaybe</span> <span class='hs-str'>""</span></pre>
+
+</div>
+
+<div class="hint5 file3">
+src/GhcCalc/Server/EmbeddedWeb.hs:722:40-50: Warning: Use fromMaybe<br/>
+Found<br/>
+<pre><span class='hs-definition'>maybe</span> <span class='hs-str'>""</span> <span class='hs-varid'>id</span></pre>
+Perhaps<br/>
+<pre><span class='hs-conid'>Data.Maybe.fromMaybe</span> <span class='hs-str'>""</span></pre>
+
+</div>
+
+<div class="hint2 file4">
+src/GhcCalc/Server/TI84AuthenticLayout_backup.hs:2:1-28: Warning: Unused LANGUAGE pragma<br/>
+Found<br/>
+<pre><span class='hs-comment'>{-# LANGUAGE QuasiQuotes #-}</span></pre>
+Perhaps you should remove it.<br/>
+<pre></pre>
+
+</div>
+
+<div class="hint2 file5">
+src/GhcCalc/Server/TI84Interface.hs:2:1-28: Warning: Unused LANGUAGE pragma<br/>
+Found<br/>
+<pre><span class='hs-comment'>{-# LANGUAGE QuasiQuotes #-}</span></pre>
+Perhaps you should remove it.<br/>
+<pre></pre>
+
+</div>
+
+<div class="hint8 file6">
+src/GhcCalc/Server/Types.hs:(118,1)-(120,25): Suggestion: Use newtype instead of data<br/>
+Found<br/>
+<pre><span class='hs-keyword'>data</span> <span class='hs-conid'>SessionRequest</span>
+  <span class='hs-keyglyph'>=</span> <span class='hs-conid'>SessionRequest</span> <span class='hs-layout'>{</span><span class='hs-varid'>sessionRequestId</span> <span class='hs-keyglyph'>::</span> <span class='hs-conid'>Maybe</span> <span class='hs-conid'>Text</span><span class='hs-layout'>}</span>
+  <span class='hs-keyword'>deriving</span> <span class='hs-layout'>(</span><span class='hs-conid'>Show</span><span class='hs-layout'>,</span> <span class='hs-conid'>Eq</span><span class='hs-layout'>)</span></pre>
+Perhaps<br/>
+<pre><span class='hs-keyword'>newtype</span> <span class='hs-conid'>SessionRequest</span>
+  <span class='hs-keyglyph'>=</span> <span class='hs-conid'>SessionRequest</span> <span class='hs-layout'>{</span><span class='hs-varid'>sessionRequestId</span> <span class='hs-keyglyph'>::</span> <span class='hs-conid'>Maybe</span> <span class='hs-conid'>Text</span><span class='hs-layout'>}</span>
+  <span class='hs-keyword'>deriving</span> <span class='hs-layout'>(</span><span class='hs-conid'>Show</span><span class='hs-layout'>,</span> <span class='hs-conid'>Eq</span><span class='hs-layout'>)</span></pre>
+<span class='note'>Note: decreases laziness</span>
+</div>
+
+<div class="hint2 file7">
+src/GhcCalc/Server/TypesSafe.hs:1:1-28: Warning: Unused LANGUAGE pragma<br/>
+Found<br/>
+<pre><span class='hs-comment'>{-# LANGUAGE QuasiQuotes #-}</span></pre>
+Perhaps you should remove it.<br/>
+<pre></pre>
+
+</div>
+
+<div class="hint0 file8">
+src/GhcCalc/Server/WebSocket.hs:(44,1)-(45,85): Warning: Eta reduce<br/>
+Found<br/>
+<pre><span class='hs-definition'>integrateWebSocket</span> <span class='hs-varid'>config</span> <span class='hs-varid'>fallbackApp</span>
+  <span class='hs-keyglyph'>=</span> <span class='hs-conid'>WaiWS.websocketsOr</span>
+      <span class='hs-conid'>WS.defaultConnectionOptions</span> <span class='hs-layout'>(</span><span class='hs-varid'>wsApplication</span> <span class='hs-varid'>config</span><span class='hs-layout'>)</span> <span class='hs-varid'>fallbackApp</span></pre>
+Perhaps<br/>
+<pre><span class='hs-definition'>integrateWebSocket</span> <span class='hs-varid'>config</span>
+  <span class='hs-keyglyph'>=</span> <span class='hs-conid'>WaiWS.websocketsOr</span>
+      <span class='hs-conid'>WS.defaultConnectionOptions</span> <span class='hs-layout'>(</span><span class='hs-varid'>wsApplication</span> <span class='hs-varid'>config</span><span class='hs-layout'>)</span></pre>
+
+</div>
+
+<div class="hint2 file9">
+src/GhcCalc/Utils/Mathematical.hs:1:1-28: Warning: Unused LANGUAGE pragma<br/>
+Found<br/>
+<pre><span class='hs-comment'>{-# LANGUAGE QuasiQuotes #-}</span></pre>
+Perhaps you should remove it.<br/>
+<pre></pre>
+
+</div>
+
+<div class="hint2 file9">
+src/GhcCalc/Utils/Mathematical.hs:2:1-34: Warning: Unused LANGUAGE pragma<br/>
+Found<br/>
+<pre><span class='hs-comment'>{-# LANGUAGE OverloadedStrings #-}</span></pre>
+Perhaps you should remove it.<br/>
+<pre></pre>
+
+</div>
+
+<div class="hint2 file10">
+src/GhcCalc/Utils/MathematicalSafe.hs:1:1-28: Warning: Unused LANGUAGE pragma<br/>
+Found<br/>
+<pre><span class='hs-comment'>{-# LANGUAGE QuasiQuotes #-}</span></pre>
+Perhaps you should remove it.<br/>
+<pre></pre>
+
+</div>
+
+<div class="hint7 file10">
+src/GhcCalc/Utils/MathematicalSafe.hs:138:35-53: Suggestion: Use even<br/>
+Found<br/>
+<pre><span class='hs-definition'>intVal</span> <span class='hs-varop'>`mod`</span> <span class='hs-num'>2</span> <span class='hs-varop'>==</span> <span class='hs-num'>0</span></pre>
+Perhaps<br/>
+<pre><span class='hs-definition'>even</span> <span class='hs-varid'>intVal</span></pre>
+
+</div>
+
+<div class="hint9 file10">
+src/GhcCalc/Utils/MathematicalSafe.hs:145:35-53: Suggestion: Use odd<br/>
+Found<br/>
+<pre><span class='hs-definition'>intVal</span> <span class='hs-varop'>`mod`</span> <span class='hs-num'>2</span> <span class='hs-varop'>/=</span> <span class='hs-num'>0</span></pre>
+Perhaps<br/>
+<pre><span class='hs-definition'>odd</span> <span class='hs-varid'>intVal</span></pre>
+
+</div>
+
+<div class="hint0 file10">
+src/GhcCalc/Utils/MathematicalSafe.hs:171:5-29: Warning: Eta reduce<br/>
+Found<br/>
+<pre><span class='hs-definition'>printf</span> <span class='hs-varid'>fmt</span> <span class='hs-varid'>val</span> <span class='hs-keyglyph'>=</span> <span class='hs-varid'>show</span> <span class='hs-varid'>val</span></pre>
+Perhaps<br/>
+<pre><span class='hs-definition'>printf</span> <span class='hs-varid'>fmt</span> <span class='hs-keyglyph'>=</span> <span class='hs-varid'>show</span></pre>
+
+</div>
+
+<div class="hint6 file10">
+src/GhcCalc/Utils/MathematicalSafe.hs:266:39-55: Suggestion: Redundant bracket<br/>
+Found<br/>
+<pre><span class='hs-layout'>(</span><span class='hs-varid'>realToFrac</span> <span class='hs-varid'>base</span><span class='hs-layout'>)</span> <span class='hs-varop'>**</span> <span class='hs-layout'>(</span><span class='hs-varid'>realToFrac</span> <span class='hs-varid'>exponent</span><span class='hs-layout'>)</span></pre>
+Perhaps<br/>
+<pre><span class='hs-definition'>realToFrac</span> <span class='hs-varid'>base</span> <span class='hs-varop'>**</span> <span class='hs-layout'>(</span><span class='hs-varid'>realToFrac</span> <span class='hs-varid'>exponent</span><span class='hs-layout'>)</span></pre>
+
+</div>
+
+<div class="hint6 file10">
+src/GhcCalc/Utils/MathematicalSafe.hs:266:60-80: Suggestion: Redundant bracket<br/>
+Found<br/>
+<pre><span class='hs-layout'>(</span><span class='hs-varid'>realToFrac</span> <span class='hs-varid'>base</span><span class='hs-layout'>)</span> <span class='hs-varop'>**</span> <span class='hs-layout'>(</span><span class='hs-varid'>realToFrac</span> <span class='hs-varid'>exponent</span><span class='hs-layout'>)</span></pre>
+Perhaps<br/>
+<pre><span class='hs-layout'>(</span><span class='hs-varid'>realToFrac</span> <span class='hs-varid'>base</span><span class='hs-layout'>)</span> <span class='hs-varop'>**</span> <span class='hs-varid'>realToFrac</span> <span class='hs-varid'>exponent</span></pre>
+
+</div>
+
+<div class="hint2 file11">
+src/GhcCalc/Verification/Master.hs:1:1-28: Warning: Unused LANGUAGE pragma<br/>
+Found<br/>
+<pre><span class='hs-comment'>{-# LANGUAGE QuasiQuotes #-}</span></pre>
+Perhaps you should remove it.<br/>
+<pre></pre>
+
+</div>
+
+<div class="hint0 file11">
+src/GhcCalc/Verification/Master.hs:413:1-61: Warning: Eta reduce<br/>
+Found<br/>
+<pre><span class='hs-definition'>collectCriticalIssues</span> <span class='hs-varid'>levels</span> <span class='hs-keyglyph'>=</span> <span class='hs-varid'>concatMap</span> <span class='hs-varid'>extractIssues</span> <span class='hs-varid'>levels</span></pre>
+Perhaps<br/>
+<pre><span class='hs-definition'>collectCriticalIssues</span> <span class='hs-keyglyph'>=</span> <span class='hs-varid'>concatMap</span> <span class='hs-varid'>extractIssues</span></pre>
+
+</div>
+
+<div class="hint0 file11">
+src/GhcCalc/Verification/Master.hs:420:1-57: Warning: Eta reduce<br/>
+Found<br/>
+<pre><span class='hs-definition'>collectWarnings</span> <span class='hs-varid'>levels</span> <span class='hs-keyglyph'>=</span> <span class='hs-varid'>concatMap</span> <span class='hs-varid'>extractWarnings</span> <span class='hs-varid'>levels</span></pre>
+Perhaps<br/>
+<pre><span class='hs-definition'>collectWarnings</span> <span class='hs-keyglyph'>=</span> <span class='hs-varid'>concatMap</span> <span class='hs-varid'>extractWarnings</span></pre>
+
+</div>
+
+</div>
+<script type='text/javascript'>
+show(window.location.hash.slice(1), true);
+</script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+# HLint configuration for GhcCalc - Maximum Static Analysis Coverage
+
+# Ignore verification code patterns
+- ignore: {name: "Redundant bracket", within: ["*Safe.hs", "*Verified.hs"]}
+- ignore: {name: "Use camelCase", within: ["GhcCalc.Verification.*"]}

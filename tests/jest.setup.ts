@@ -31,7 +31,6 @@ expect.extend({
   },
 })
 
-// Mock console methods in tests
 global.console = {
   ...console,
   log: jest.fn(),

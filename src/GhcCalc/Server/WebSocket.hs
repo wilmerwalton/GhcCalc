@@ -41,5 +41,5 @@ wsApplication _config pending = do
 
 -- WebSocket integration for WAI application
 integrateWebSocket :: EmbeddedServerConfig -> Wai.Application -> Wai.Application  
-integrateWebSocket config fallbackApp = 
-    WaiWS.websocketsOr WS.defaultConnectionOptions (wsApplication config) fallbackApp
+integrateWebSocket config = 
+    WaiWS.websocketsOr WS.defaultConnectionOptions (wsApplication config)

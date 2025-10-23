@@ -57,7 +57,7 @@ launchLaTeXTI84Calculator settings = do
     displayCalculatorFeatures
     
     -- Initialize calculator state
-    calculatorState <- atomically $ newTVar (createInitialCalculatorState)
+    calculatorState <- newTVarIO createInitialCalculatorState
     
     -- Start interactive calculator session
     startInteractiveCalculatorSession calculatorState settings

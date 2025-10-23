@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TI-84 Plus CE</title>
+    <style>
+        /* Clean calculator-only window - no extra content */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #667eea;
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .calculator {
+            width: 200px;
+            height: 240px;
+            background: #2c3e50;
+            border-radius: 8px;
+            padding: 5px;
+            box-shadow: 0 8px 15px rgba(0,0,0,0.2);
+            border: 1px solid #34495e;
+            transform: rotateX(3deg);
+        }
+
+        .brand-label {
+            text-align: center;
+            color: #ecf0f1;
+            font-size: 6px;
+            font-weight: bold;
+            margin-bottom: 4px;
+            letter-spacing: 0.5px;
+        }
+
+        .screen {
+            background: #0f3460;
+            border: 2px solid #1e3a5f;
+            border-radius: 4px;
+            padding: 4px;
+            min-height: 40px;
+            position: relative;
+            margin-bottom: 5px;
+        }
+
+        .screen-content {
+            color: #00ff41;
+            font-family: 'Courier New', monospace;
+        }
+
+        #display-history {
+            font-size: 4px;
+            color: #7fb3d3;
+            min-height: 12px;
+            border-bottom: 1px solid #1e3a5f;
+            padding-bottom: 1px;
+            margin-bottom: 2px;
+            overflow-y: auto;
+        }
+
+        #calculator-display {
+            font-size: 10px;
+            font-weight: bold;
+            min-height: 12px;
+            text-align: right;
+            padding: 1px 0;
+            color: #00ff41;
+        }
+
+        #calculator-result {
+            font-size: 7px;
+            color: #7fb3d3;
+            text-align: right;
+            min-height: 10px;
+            border-top: 1px solid #1e3a5f;
+            padding-top: 1px;
+        }
+
+        #latex-display {
+            color: #ff6b6b;
+            font-size: 4px;
+            text-align: center;
+            margin-top: 1px;
+        }
+
+        .button-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            margin-top: 5px;
+        }
+
+        .button-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 2px;
+        }
+
+        .btn {
+            min-height: 16px;
+            border: none;
+            border-radius: 2px;
+            cursor: pointer;
+            font-weight: bold;
+            position: relative;
+            transition: all 0.1s ease;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 1px;
+            width: 36px;
+            font-size: 5px;
+            flex: 1;
+        }
+        
+        .btn .second-func {
+            position: absolute;
+            top: 1px;
+            left: 1px;
+            font-size: 3px;
+            color: #3498db;
+            font-weight: normal;
+            line-height: 1;
+        }
+        
+        .btn .main-func {
+            font-size: 5px;
+            font-weight: bold;
+            line-height: 1;
+            text-align: center;
+            z-index: 1;
+        }
+        
+        .btn .alpha-func {
+            position: absolute;
+            bottom: 1px;
+            right: 1px;
+            font-size: 3px;
+            color: #e74c3c;
+            font-weight: normal;
+            line-height: 1;
+        }
+        
+        /* Adjust colors for different key types */
+        .btn.number .second-func { color: #2980b9; }
+        .btn.operator .second-func { color: #ffffff; opacity: 0.7; }
+        .btn.function .second-func { color: #5dade2; }
+        .btn.control .second-func { color: #ffffff; opacity: 0.8; }
+        
+        .btn.number .alpha-func { color: #c0392b; }
+        .btn.operator .alpha-func { color: #ffffff; opacity: 0.6; }
+        .btn.function .alpha-func { color: #e67e22; }
+        .btn.control .alpha-func { color: #ffffff; opacity: 0.7; }
+
+        .btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+        }
+        
+        /* Number Keys - Light Gray like TI-84 */
+        .btn.number {
+            background: linear-gradient(145deg, #bdc3c7, #95a5a6);
+            color: #2c3e50;
+            border: 1px solid #7f8c8d;
+        }
+        
+        .btn.number:hover {
+            background: linear-gradient(145deg, #d5dbdb, #bdc3c7);
+        }
+        
+        /* Operator Keys - Blue like TI-84 */
+        .btn.operator {
+            background: linear-gradient(145deg, #3498db, #2980b9);
+            color: white;
+            border: 1px solid #2471a3;
+        }
+        
+        .btn.operator:hover {
+            background: linear-gradient(145deg, #5dade2, #3498db);
+        }
+        
+        /* Function Keys - Dark Blue like TI-84 */
+        .btn.function {
+            background: linear-gradient(145deg, #2c3e50, #1b2631);
+            color: #ecf0f1;
+            border: 1px solid #17202a;
+            font-size: 10px;
+        }
+        
+        .btn.function:hover {
+            background: linear-gradient(145deg, #34495e, #2c3e50);
+        }
+        
+        /* Control Keys - Purple/Pink like TI-84 */
+        .btn.control {
+            background: linear-gradient(145deg, #8e44ad, #6c3483);
+            color: white;
+            border: 1px solid #5b2c87;
+        }
+        
+        .btn.control:hover {
+            background: linear-gradient(145deg, #a569bd, #8e44ad);
+        }
+        
+        /* Special Enter Key */
+        .btn.enter {
+            background: linear-gradient(145deg, #27ae60, #229954);
+            color: white;
+            border: 1px solid #1e8449;
+        }
+        
+        .btn.enter:hover {
+            background: linear-gradient(145deg, #58d68d, #27ae60);
+        }
+    </style>
+</head>
+<body>
+    <div class="calculator">
+        <div class="brand-label">TI-84 Plus CE</div>
+        
+        <div class="screen">
+            <div class="screen-content">
+                <div id="display-history">Ready...</div>
+                <div id="calculator-display" data-testid="calculator-display">0</div>
+                <div id="calculator-result" data-testid="calculator-result"></div>
+            </div>
+            <div id="latex-display" data-testid="latex-display">PureScript Edition</div>
+        </div>
+
+        <div class="button-grid">
+            <!-- Row 1: Y=, Window, Zoom, Trace, Graph -->
+            <div class="button-row">
+                <button class="btn function" onclick="insertFunction('Y1=')">
+                    <span class="second-func">STAT PLOT</span>
+                    <span class="main-func">Y=</span>
+                    <span class="alpha-func">F1</span>
+                </button>
+                <button class="btn function" onclick="insertFunction('WINDOW')">
+                    <span class="second-func">TBLSET</span>
+                    <span class="main-func">WINDOW</span>
+                    <span class="alpha-func">F2</span>
+                </button>
+                <button class="btn function" onclick="insertFunction('ZOOM')">
+                    <span class="second-func">FORMAT</span>
+                    <span class="main-func">ZOOM</span>
+                    <span class="alpha-func">F3</span>
+                </button>
+                <button class="btn function" onclick="insertFunction('TRACE')">
+                    <span class="second-func">CALC</span>
+                    <span class="main-func">TRACE</span>
+                    <span class="alpha-func">F4</span>
+                </button>
+                <button class="btn function" onclick="insertFunction('GRAPH')">
+                    <span class="second-func">TABLE</span>
+                    <span class="main-func">GRAPH</span>
+                    <span class="alpha-func">F5</span>
+                </button>
+            </div>
+
+            <!-- Row 2: 2nd, Mode, Del, Arrows, Alpha, X,T,θ,n -->
+            <div class="button-row">
+                <button class="btn control" onclick="insertFunction('2ND')">
+                    <span class="second-func"></span>
+                    <span class="main-func">2ND</span>
+                    <span class="alpha-func"></span>
+                </button>
+                <button class="btn control" onclick="insertFunction('MODE')">
+                    <span class="second-func">QUIT</span>
+                    <span class="main-func">MODE</span>
+                    <span class="alpha-func"></span>
+                </button>
+                <button class="btn control" onclick="clearEntry()">
+                    <span class="second-func">INS</span>
+                    <span class="main-func">DEL</span>
+                    <span class="alpha-func"></span>
+                </button>
+                <button class="btn control" onclick="moveCursor('up')">
+                    <span class="second-func"></span>
+                    <span class="main-func">▲</span>
+                    <span class="alpha-func"></span>
+                </button>
+                <button class="btn control" onclick="insertFunction('ALPHA')">
+                    <span class="second-func">A-LOCK</span>
+                    <span class="main-func">ALPHA</span>
+                    <span class="alpha-func"></span>
+                </button>
+                <button class="btn function" onclick="insertSymbol('X')">
+                    <span class="second-func">LINK</span>
+                    <span class="main-func">X,T,θ,n</span>
+                    <span class="alpha-func"></span>
+                </button>
+            </div>
+            
+            <!-- Row 2.5: Left, Down, Right cursor keys -->
+            <div class="button-row" style="justify-content: center; gap: 10px;">
+                <button class="btn control" onclick="moveCursor('left')" style="margin-left: 108px;">
+                    <span class="second-func"></span>
+                    <span class="main-func">◀</span>
+                    <span class="alpha-func"></span>
+                </button>
+                <button class="btn control" onclick="moveCursor('down')">
+                    <span class="second-func"></span>
+                    <span class="main-func">▼</span>
+                    <span class="alpha-func"></span>
+                </button>
+                <button class="btn control" onclick="moveCursor('right')">
+                    <span class="second-func"></span>
+                    <span class="main-func">▶</span>
+                    <span class="alpha-func"></span>
+                </button>
+            </div>
+
+            <!-- Row 3: Stat, Math functions -->
+            <div class="button-row">
+                <button class="btn function" onclick="insertFunction('STAT')">
+                    <span class="second-func">LIST</span>
+                    <span class="main-func">STAT</span>
+                    <span class="alpha-func"></span>
+                </button>
+                <button class="btn function" onclick="insertFunction('MATH')">
+                    <span class="second-func">TEST</span>
+                    <span class="main-func">MATH</span>
+                    <span class="alpha-func">M</span>
+                </button>
+                <button class="btn function" onclick="insertFunction('APPS')">
+                    <span class="second-func">ANGLE</span>
+                    <span class="main-func">APPS</span>
+                    <span class="alpha-func">N</span>
+                </button>
+                <button class="btn function" onclick="insertFunction('PRGM')">
+                    <span class="second-func">DRAW</span>
+                    <span class="main-func">PRGM</span>
+                    <span class="alpha-func">O</span>
+                </button>
+                <button class="btn function" onclick="insertFunction('VARS')">
+                    <span class="second-func">DISTR</span>
+                    <span class="main-func">VARS</span>
+                    <span class="alpha-func">P</span>
+                </button>
+            </div>
+
+            <!-- Row 4: Clear, x^-1, sin, cos, tan -->
+            <div class="button-row">
+                <button class="btn control" onclick="clearCalculator()">
+                    <span class="second-func">INS</span>
+                    <span class="main-func">CLEAR</span>
+                    <span class="alpha-func"></span>
+                </button>
+                <button class="btn function" onclick="insertFunction('x^-1')">
+                    <span class="second-func">MATRIX</span>
+                    <span class="main-func">x⁻¹</span>
+                    <span class="alpha-func">D</span>
+                </button>
+                <button class="btn function" onclick="insertFunction('sin(')">
+                    <span class="second-func">sin⁻¹</span>
+                    <span class="main-func">SIN</span>
+                    <span class="alpha-func">E</span>
+                </button>
+                <button class="btn function" onclick="insertFunction('cos(')">
+                    <span class="second-func">cos⁻¹</span>
+                    <span class="main-func">COS</span>
+                    <span class="alpha-func">F</span>
+                </button>
+                <button class="btn function" onclick="insertFunction('tan(')">
+                    <span class="second-func">tan⁻¹</span>
+                    <span class="main-func">TAN</span>
+                    <span class="alpha-func">G</span>
+                </button>
+            </div>
+
+            <!-- Row 5: x^2, comma, (, ), / -->
+            <div class="button-row">
+                <button class="btn function" onclick="insertFunction('^2')">
+                    <span class="second-func">√</span>
+                    <span class="main-func">x²</span>
+                    <span class="alpha-func">H</span>
+                </button>
+                <button class="btn function" onclick="insertSymbol(',')">
+                    <span class="second-func">EE</span>
+                    <span class="main-func">,</span>
+                    <span class="alpha-func">I</span>
+                </button>
+                <button class="btn function" onclick="insertSymbol('(')">
+                    <span class="second-func">{</span>
+                    <span class="main-func">(</span>
+                    <span class="alpha-func">J</span>
+                </button>
+                <button class="btn function" onclick="insertSymbol(')')">
+                    <span class="second-func">}</span>
+                    <span class="main-func">)</span>
+                    <span class="alpha-func">K</span>
+                </button>
+                <button class="btn operator" onclick="insertOperator('/')">
+                    <span class="second-func">e</span>
+                    <span class="main-func">÷</span>
+                    <span class="alpha-func">L</span>
+                </button>
+            </div>
+
+            <!-- Row 6: Log, 7, 8, 9, * -->
+            <div class="button-row">
+                <button class="btn function" onclick="insertFunction('log(')">
+                    <span class="second-func">10^x</span>
+                    <span class="main-func">LOG</span>
+                    <span class="alpha-func">A</span>
+                </button>
+                <button class="btn number" onclick="insertNumber('7')">
+                    <span class="second-func">u</span>
+                    <span class="main-func">7</span>
+                    <span class="alpha-func">U</span>
+                </button>
+                <button class="btn number" onclick="insertNumber('8')">
+                    <span class="second-func">v</span>
+                    <span class="main-func">8</span>
+                    <span class="alpha-func">V</span>
+                </button>
+                <button class="btn number" onclick="insertNumber('9')">
+                    <span class="second-func">w</span>
+                    <span class="main-func">9</span>
+                    <span class="alpha-func">W</span>
+                </button>
+                <button class="btn operator" onclick="insertOperator('*')">
+                    <span class="second-func">[</span>
+                    <span class="main-func">×</span>
+                    <span class="alpha-func">[</span>
+                </button>
+            </div>
+
+            <!-- Row 7: Ln, 4, 5, 6, - -->
+            <div class="button-row">
+                <button class="btn function" onclick="insertFunction('ln(')">
+                    <span class="second-func">e^x</span>
+                    <span class="main-func">LN</span>
+                    <span class="alpha-func">B</span>
+                </button>
+                <button class="btn number" onclick="insertNumber('4')">
+                    <span class="second-func">r</span>
+                    <span class="main-func">4</span>
+                    <span class="alpha-func">R</span>
+                </button>
+                <button class="btn number" onclick="insertNumber('5')">
+                    <span class="second-func">s</span>
+                    <span class="main-func">5</span>
+                    <span class="alpha-func">S</span>
+                </button>
+                <button class="btn number" onclick="insertNumber('6')">
+                    <span class="second-func">t</span>
+                    <span class="main-func">6</span>
+                    <span class="alpha-func">T</span>
+                </button>
+                <button class="btn operator" onclick="insertOperator('-')">
+                    <span class="second-func">]</span>
+                    <span class="main-func">-</span>
+                    <span class="alpha-func">]</span>
+                </button>
+            </div>
+
+            <!-- Row 8: STO>, 1, 2, 3, + -->
+            <div class="button-row">
+                <button class="btn function" onclick="insertFunction('STO>')">
+                    <span class="second-func">RCL</span>
+                    <span class="main-func">STO→</span>
+                    <span class="alpha-func">C</span>
+                </button>
+                <button class="btn number" onclick="insertNumber('1')">
+                    <span class="second-func">L1</span>
+                    <span class="main-func">1</span>
+                    <span class="alpha-func">Y</span>
+                </button>
+                <button class="btn number" onclick="insertNumber('2')">
+                    <span class="second-func">L2</span>
+                    <span class="main-func">2</span>
+                    <span class="alpha-func">Z</span>
+                </button>
+                <button class="btn number" onclick="insertNumber('3')">
+                    <span class="second-func">L3</span>
+                    <span class="main-func">3</span>
+                    <span class="alpha-func">θ</span>
+                </button>
+                <button class="btn operator" onclick="insertOperator('+')">
+                    <span class="second-func">MEM</span>
+                    <span class="main-func">+</span>
+                    <span class="alpha-func">"</span>
+                </button>
+            </div>
+
+            <!-- Row 9: ON, 0, ., (-), ENTER -->
+            <div class="button-row">
+                <button class="btn control" onclick="toggleCalculator()">
+                    <span class="second-func">OFF</span>
+                    <span class="main-func">ON</span>
+                    <span class="alpha-func"></span>
+                </button>
+                <button class="btn number" onclick="insertNumber('0')">
+                    <span class="second-func">CATALOG</span>
+                    <span class="main-func">0</span>
+                    <span class="alpha-func">SPACE</span>
+                </button>
+                <button class="btn number" onclick="insertSymbol('.')">
+                    <span class="second-func">:</span>
+                    <span class="main-func">.</span>
+                    <span class="alpha-func">:</span>
+                </button>
+                <button class="btn number" onclick="insertSymbol('(-)')">
+                    <span class="second-func">ANS</span>
+                    <span class="main-func">(-)</span>
+                    <span class="alpha-func">?</span>
+                </button>
+                <button class="btn enter" onclick="calculateResult()">
+                    <span class="second-func">ENTRY</span>
+                    <span class="main-func">ENTER</span>
+                    <span class="alpha-func">SOLVE</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PureScript Calculator Application -->
+    <script src="dist/ghc-calc-purescript.js"></script>
+
+    <!-- Calculator Functions -->
+    <script>
+        // TI-84 Calculator Functions
+        function insertNumber(digit) {
+            const display = document.getElementById('calculator-display');
+            if (display) {
+                const current = display.textContent === '0' ? '' : display.textContent;
+                display.textContent = current + digit;
+            }
+        }
+
+        function insertOperator(op) {
+            const display = document.getElementById('calculator-display');
+            if (display) {
+                display.textContent += ` ${op} `;
+            }
+        }
+
+        function insertFunction(func) {
+            const display = document.getElementById('calculator-display');
+            if (display) {
+                if (func.includes('(')) {
+                    display.textContent += func;
+                } else {
+                    display.textContent = func;
+                }
+            }
+        }
+
+        function insertSymbol(symbol) {
+            const display = document.getElementById('calculator-display');
+            if (display) {
+                display.textContent += symbol;
+            }
+        }
+
+        function calculateResult() {
+            const display = document.getElementById('calculator-display');
+            const result = document.getElementById('calculator-result');
+            if (display && result) {
+                try {
+                    const expr = display.textContent.replace(/×/g, '*').replace(/\^/g, '**');
+                    const calculated = eval(expr);
+                    result.textContent = `= ${calculated}`;
+                } catch (error) {
+                    result.textContent = `Error`;
+                }
+            }
+        }
+
+        function clearCalculator() {
+            document.getElementById('calculator-display').textContent = '0';
+            document.getElementById('calculator-result').textContent = '';
+            document.getElementById('latex-display').textContent = 'PureScript Edition';
+        }
+
+        function clearEntry() {
+            document.getElementById('calculator-display').textContent = '0';
+        }
+
+        function toggleCalculator() {
+            const display = document.getElementById('calculator-display');
+            if (display) {
+                display.textContent = display.textContent === '' ? '0' : '';
+            }
+        }
+
+        function moveCursor(direction) {
+            console.log(`Cursor moved ${direction}`);
+            // Cursor functionality would be implemented here
+            // For now, just show visual feedback
+        }
+    </script>
+</body>
+</html>

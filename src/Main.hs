@@ -1,4 +1,3 @@
-{-# LANGUAGE QuasiQuotes #-}
 {-# LANGUAGE OverloadedStrings #-}
 
 {-|
@@ -430,8 +429,7 @@ Maintains compatibility with existing code that calls the old function name.
 Defaults to web mode for seamless transition.
 -}
 runGhcCalcLaTeXTI84Calculator :: CalculatorSettings -> IO ()
-runGhcCalcLaTeXTI84Calculator settings = 
-    runGhcCalcWebServer settings
+runGhcCalcLaTeXTI84Calculator = runGhcCalcWebServer
 
 {-|
 === 🎯 Launch Calculator with Custom Settings (Legacy)

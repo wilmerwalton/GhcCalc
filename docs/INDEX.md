@@ -9,6 +9,10 @@ Welcome to the comprehensive documentation for the GhcCalc Advanced Mathematical
 - **[DESIGN.md](DESIGN.md)** - Design philosophy, patterns, and interface documentation  
 - **[IMPLEMENTATION.md](IMPLEMENTATION.md)** - Detailed implementation guide with code examples and deployment
 
+### 🛡️ Verification & Safety Documentation
+- **[LIQUID_HASKELL_MAXIMUM_COVERAGE_COMPLETE.md](../LIQUID_HASKELL_MAXIMUM_COVERAGE_COMPLETE.md)** - Complete Liquid Haskell verification coverage report
+- **[VERIFICATION_ARCHITECTURE.md](VERIFICATION_ARCHITECTURE.md)** - Verification system architecture and design patterns
+
 ### Configuration System
 - **[CENTRALIZED_CONFIG_SUMMARY.md](CENTRALIZED_CONFIG_SUMMARY.md)** - Configuration management system overview
 - **[CONFIGURATION_SYSTEM_COMPLETE.md](CONFIGURATION_SYSTEM_COMPLETE.md)** - Complete configuration implementation details

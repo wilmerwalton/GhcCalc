@@ -115,7 +115,7 @@ instance Aeson.ToJSON SymPyResponse where
         ]
 
 -- | Session creation request
-data SessionRequest = SessionRequest
+newtype SessionRequest = SessionRequest
     { sessionRequestId :: Maybe Text
     } deriving (Show, Eq)
 

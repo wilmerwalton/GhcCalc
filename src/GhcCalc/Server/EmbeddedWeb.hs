@@ -1,5 +1,4 @@
 {-# LANGUAGE OverloadedStrings #-}
-{-# LANGUAGE QuasiQuotes #-}
 {-# LANGUAGE ScopedTypeVariables #-}
 
 {-|
@@ -27,7 +26,8 @@ module GhcCalc.Server.EmbeddedWeb (
 -- Standard library imports
 import Data.Text (Text)
 import Text.Printf (printf)
-import Control.Exception (try, IOException)
+import Control.Exception (try, IOException, SomeException)
+import Data.Maybe (fromMaybe)
 
 -- Pure Haskell symbolic math
 import qualified GhcCalc.Haskell.Symbolic as Symbolic
@@ -36,7 +36,6 @@ import qualified GhcCalc.Haskell.Symbolic as Symbolic
 import qualified Network.Wai as Wai
 import qualified Network.Wai.Handler.Warp as Warp
 import qualified Network.HTTP.Types as HTTP
-
 
 -- Text and ByteString handling  
 import qualified Data.Text as T
@@ -58,7 +57,6 @@ import Control.Concurrent (forkIO, threadDelay, killThread)
 import Control.Concurrent.MVar
 import Control.Concurrent.STM (newTVarIO, readTVarIO, readTVar, writeTVar, atomically)
 import Control.Monad (forever)
-import Control.Exception (SomeException)
 import System.IO (hPutStrLn, stderr, hFlush)
 import Data.Time (getCurrentTime, formatTime, defaultTimeLocale)
 
@@ -396,10 +394,10 @@ sanitizeExpressionForPython exprStr =
 
 -- JSON response helpers
 jsonResponse :: L.ByteString -> Wai.Response
-jsonResponse content = Wai.responseLBS HTTP.status200 [("Content-Type", "application/json")] content
+jsonResponse = Wai.responseLBS HTTP.status200 [("Content-Type", "application/json")]
 
 htmlResponse :: L.ByteString -> Wai.Response
-htmlResponse content = Wai.responseLBS HTTP.status200 [("Content-Type", "text/html")] content
+htmlResponse = Wai.responseLBS HTTP.status200 [("Content-Type", "text/html")]
 
 successJSON :: String -> String -> L.ByteString
 successJSON result latex = L.fromStrict $ T.encodeUtf8 $ T.pack $ printf 
@@ -500,8 +498,7 @@ tryLaunchBrowserWithMonitoring url width height = do
                         Just handle -> return (Just handle)
                         Nothing -> do
                             -- Final fallback to xdg-open (default browser, no sizing, but still monitored)
-                            xdgResult <- tryBrowserWithMonitoring "xdg-open" [url]
-                            return xdgResult
+                            tryBrowserWithMonitoring "xdg-open" [url]
   where
     chromeIsolatedArgs = [ "--new-window"
                          , "--window-size=" ++ show width ++ "," ++ show height
@@ -625,7 +622,7 @@ handleResetSession config sessIdParam _req respond = do
 executeSymPyCode :: EmbeddedServerConfig -> SymPyRequest -> IO SymPyResponse
 executeSymPyCode config sympyReq = do
     let code = sympyCode sympyReq
-        reqSessionId = maybe "" id (sympySessionId sympyReq)
+        reqSessionId = fromMaybe "" (sympySessionId sympyReq)
         outputFormat = sympyOutputFormat sympyReq
     
     logTrace $ "executeSymPyCode: Executing code for session " ++ T.unpack reqSessionId
@@ -719,7 +716,7 @@ parsePythonOutput output =
 -- | Update session history with calculation result
 updateSessionHistory :: EmbeddedServerConfig -> SessionId -> Text -> SymPyResponse -> Text -> IO ()
 updateSessionHistory config sessId code result timestamp = do
-    let entry = CalculationEntry code (maybe "" id (sympyResult result)) (sympyLatex result) timestamp
+    let entry = CalculationEntry code (fromMaybe "" (sympyResult result)) (sympyLatex result) timestamp
     
     atomically $ do
         sessions <- readTVar (sessionStore config)
